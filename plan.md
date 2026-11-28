@@ -136,7 +136,7 @@ downward launch, upward launch and ground-position cases.
 
 ## TASK-005 — Implement simulation engine, sampling and termination
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-05, FR-06, FR-11, NFR-03, NFR-04
 **Dependencies:** TASK-003, TASK-004
 **Scope:** Add fixed nominal stepping, integer-indexed target sampling, initial
@@ -513,6 +513,69 @@ risks or blockers remain.
 
 **Proposed next task:** TASK-005 — Implement simulation engine, sampling and
 termination.
+
+### 2026-11-28 — TASK-005
+
+**Status:** Complete
+
+**Files changed:**
+
+- `src/domain/simulation/engine.ts`
+- `src/domain/simulation/engine.test.ts`
+- `src/domain/simulation/configuration.ts`
+- `src/domain/simulation/freeFall.ts`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added the simulation engine that runs one selected solver and returns
+  immutable samples, termination reason, final time and step count.
+- Implemented fixed nominal stepping shortened at integer-indexed sample
+  boundaries and maximum duration.
+- Implemented immediate rest/downward ground termination, downward crossing,
+  and upward launch from ground.
+- Retained the numerical impact position, including below-ground crossing
+  values, and stopped without post-impact samples.
+- Enforced the 1,000,000-step and 100,000-sample limits with structured errors.
+- Rejected invalid configuration, malformed/non-finite state, invalid event
+  values and non-advancing time.
+- Moved the shared algorithm configuration and validator into
+  `configuration.ts` so the general engine does not depend on the free-fall
+  model module. Existing free-fall exports remain compatible.
+
+**Actual verification:**
+
+- TDD red check: focused engine tests failed before `engine.ts` existed.
+- `npm test -- --run src/domain/simulation/engine.test.ts`: passed, 11 tests.
+- `npm test`: passed, 6 test files and 39 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- Initial full-suite attempt hit Vitest's default five-second timeout on the
+  deliberate 1,000,000-step limit test. Added a 20-second timeout to that test;
+  final full suite passed.
+
+**Architecture/dependency changes:** No architecture or dependency changes.
+The numerical configuration module was separated from the free-fall model to
+preserve the existing model/solver separation.
+
+**Outstanding issues and risks:** None for TASK-005. Windows launch verification
+remains an environment limitation recorded under TASK-001.
+
+**Acceptance criteria:**
+
+- Ordered finite samples include initial and terminal values without duplicate
+  times: passed.
+- Ground crossing stops at the numerical state with no post-impact samples:
+  passed.
+- Initial rest/downward ground states terminate at time zero: passed.
+- Upward launch from ground continues until ground return: passed.
+- Identical inputs produce immutable deterministic results: passed.
+- Step/sample limits return structured errors: passed.
+
+**Proposed next task:** TASK-006 — Implement walking-skeleton IPC and worker
+execution.
 
 ## Open decisions for future tasks
 
