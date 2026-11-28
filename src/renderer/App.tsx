@@ -15,6 +15,7 @@ import {
   simulationRunReducer,
 } from './simulationRunState';
 import type { SolverResult } from '../domain/simulation/engine';
+import { SimulationResultsTable } from './SimulationResultsTable';
 
 export function App(): ReactElement {
   const appInfo: AppInfo = window.fallingObjects.getAppInfo();
@@ -342,22 +343,7 @@ export function App(): ReactElement {
         </div>
       </form>
 
-      {results.map((result) => {
-        const finalSample = result.samples.at(-1);
-        return (
-          <section
-            key={result.solverId}
-            aria-label={`${result.solverId} result`}
-          >
-            <h2>{result.solverId.toUpperCase()} result</h2>
-            <p>
-              Final time: {result.finalTime.toFixed(3)} s; final position:{' '}
-              {finalSample?.position[0]?.toFixed(3)} m
-            </p>
-            <p>Termination: {result.terminationReason}</p>
-          </section>
-        );
-      })}
+      <SimulationResultsTable results={results} />
     </main>
   );
 }

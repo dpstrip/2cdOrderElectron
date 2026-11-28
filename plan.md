@@ -223,7 +223,7 @@ reset, cancel and previous-result retention.
 
 ## TASK-008 — Implement side-by-side result table
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-06, FR-07
 **Dependencies:** TASK-005, TASK-007
 **Scope:** Implement a results table with time, position, velocity and
@@ -742,6 +742,71 @@ blockers remain. The repository has no Playwright configuration or E2E tests.
 
 **Proposed next task:** TASK-008 — Implement side-by-side result table.
 Not started; requires separate authorization.
+
+### 2026-11-28 — TASK-008
+
+**Status:** Complete
+**Human acceptance:** Accepted on 2026-11-28.
+
+**Files changed:**
+
+- `src/renderer/resultsTableModel.ts`
+- `src/renderer/SimulationResultsTable.tsx`
+- `src/renderer/resultsTableModel.test.ts`
+- `src/renderer/SimulationResultsTable.test.tsx`
+- `src/renderer/App.tsx`
+- `src/renderer/styles.css`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added immutable timestamp-aligned data for one or both solver result series.
+- Added explicit SI-unit table headers for time, position, velocity and
+  acceleration.
+- Replaced the TASK-007 per-solver result summaries with the side-by-side
+  table and retained full source precision independently of display formatting.
+- Added user-configurable display precision from 0 through 12 decimal places.
+- Added 25-row pagination for long result sets, including navigation and
+  accessible empty-state content.
+- Preserved the existing untracked table test files and completed the
+  implementation against their focused scenarios.
+
+**Actual verification:**
+
+- TDD red check: focused table/model tests failed before implementation
+  because the table and model modules did not exist.
+- Focused table/model tests: passed, 2 files and 6 tests.
+- `npm test`: first parallel run had 62 passing tests and one 5-second timeout
+  in the existing sample-limit engine test. The isolated engine suite passed
+  13/13 tests, and a complete rerun passed 13 files and 63 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: initially reported 3 TASK-008 files; formatted those
+  files and the subsequent check passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- `git diff --check`: passed; no commit or staging occurred.
+
+**Acceptance criteria:**
+
+- Table units and column labels are explicit: passed.
+- Full-precision values are retained for export: passed; formatting does not
+  mutate source samples.
+- Display precision is configurable by the user: passed, bounded to 0-12
+  decimal places.
+- Initial and terminal samples remain accessible: passed through timestamp
+  alignment and pagination.
+- Long result sets use pagination or virtualization: passed with 25 rows per
+  page.
+
+**Architecture/dependency changes:** None.
+
+**Outstanding issues and risks:** Interactive Electron rendering and Windows
+10/11 verification remain unavailable in this Linux environment. TASK-009 chart
+implementation and TASK-010 CSV export remain separate work. No automated-check
+blockers remain after the passing rerun.
+
+**Proposed next task:** TASK-009 — Implement Plotly charts. Not started and
+requires separate authorization.
 
 ## Open decisions for future tasks
 
