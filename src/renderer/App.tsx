@@ -16,6 +16,7 @@ import {
 } from './simulationRunState';
 import type { SolverResult } from '../domain/simulation/engine';
 import { SimulationResultsTable } from './SimulationResultsTable';
+import { SimulationCharts } from './SimulationCharts';
 
 export function App(): ReactElement {
   const appInfo: AppInfo = window.fallingObjects.getAppInfo();
@@ -344,6 +345,7 @@ export function App(): ReactElement {
       </form>
 
       <SimulationResultsTable results={results} />
+      <SimulationCharts results={results} />
     </main>
   );
 }

@@ -242,7 +242,7 @@ empty results and large-result rendering.
 
 ## TASK-009 — Implement Plotly position, velocity and acceleration charts
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-08
 **Dependencies:** TASK-005, TASK-007
 **Scope:** Add three separate local Plotly charts for position, velocity and
@@ -806,6 +806,71 @@ implementation and TASK-010 CSV export remain separate work. No automated-check
 blockers remain after the passing rerun.
 
 **Proposed next task:** TASK-009 — Implement Plotly charts. Not started and
+requires separate authorization.
+
+### 2026-11-28 — TASK-009
+
+**Status:** Complete
+**Human acceptance:** Accepted on 2026-11-28.
+
+**Files changed:**
+
+- `package.json`
+- `package-lock.json`
+- `src/renderer/App.tsx`
+- `src/renderer/styles.css`
+- `src/renderer/SimulationCharts.tsx`
+- `src/renderer/SimulationCharts.test.tsx`
+- `src/renderer/simulationChartModel.ts`
+- `src/renderer/simulationChartModel.test.ts`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added the approved local `plotly.js-dist-min` 4.3.1 dependency.
+- Added three Plotly position, velocity and acceleration charts using the
+  same completed `SolverResult` data as the table.
+- Added Euler/RK4 scatter series with color-blind-safe `#0072B2` and
+  `#D55E00` colors, explicit SI axis titles and legends.
+- Configured Plotly zoom, scroll zoom, hover/value inspection and the Plotly
+  mode bar without analytical curves or animation.
+- Added accessible chart regions, labels and empty/error presentation.
+- Plotly loads only in the browser effect, avoiding server-side `self` errors
+  during Vitest server rendering.
+
+**Actual verification:**
+
+- TDD red check: chart model and component suites failed before implementation
+  because their modules did not exist.
+- Focused chart tests: passed, 2 files and 5 tests.
+- `npm test`: first parallel run had 67 passing tests and one 5-second timeout
+  in the existing sample-limit engine test. The isolated engine suite passed
+  13/13 tests, and a complete rerun passed 15 files and 68 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: initially reported 3 TASK-009 chart files; formatted
+  those files and the subsequent check passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- `git diff --check`: passed.
+
+**Acceptance criteria:**
+
+- Three charts use the same underlying result data as the table: passed.
+- Euler and RK4 are distinguishable with color-blind-safe labels: passed.
+- Axes identify SI units: passed.
+- Zoom and value inspection are available through Plotly controls: passed.
+- Keyboard and screen-reader-accessible controls and labels are provided:
+  passed with mode-bar controls and labeled chart regions.
+- No analytical curve or animation is rendered: passed.
+
+**Architecture/dependency changes:** Added only the explicitly approved
+`plotly.js-dist-min` runtime dependency at exact version 4.3.1.
+
+**Outstanding issues and risks:** Interactive Electron chart rendering and
+Windows 10/11 verification remain unavailable in this Linux environment.
+TASK-010 CSV export remains separate work.
+
+**Proposed next task:** TASK-010 — Implement CSV export. Not started and
 requires separate authorization.
 
 ## Open decisions for future tasks
