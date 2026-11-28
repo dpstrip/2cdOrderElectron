@@ -1,0 +1,370 @@
+# Falling-Objects Implementation Plan
+
+**Status:** Proposed
+
+**Approval state:** Specification and architecture review answers were approved on
+2026-11-28. This plan is not authorization to implement or install dependencies.
+
+## Governing documents
+
+- `AGENTS.md`
+- `spec.md`
+- `docs/architecture.md`
+- `plan.md`
+
+Application name: Falling-Objects.
+
+## Approved release baseline
+
+- Windows 10/11 64-bit desktop application.
+- One-dimensional free-fall model with constant downward gravity.
+- Explicit Euler and classical RK4.
+- One or both solvers run with the same immutable input snapshot.
+- Position, velocity and acceleration charts with side-by-side solver series.
+- Results table with side-by-side values in separate solver columns.
+- CSV export with UTF-8 encoding, dot decimals, CRLF line endings and
+  full-precision numerical values.
+- In-memory completed results only.
+- No drag, bouncing, animation, saved simulation library, arbitrary equation
+  entry or exact-solution comparison.
+- Plotly.js is approved for charts; exact package versions remain setup
+  decisions requiring dependency approval.
+- Maximum 1,000,000 integration steps per solver.
+- Maximum 100,000 retained samples per solver.
+- 20 ms cancellation acknowledgement and UI responsiveness are benchmark
+  targets, not guaranteed wall-clock limits.
+
+## Work policy
+
+Implementation tasks below are Proposed. Each task requires explicit human
+approval before implementation and separately requires authorization before a
+commit or push. Dependencies and supported Node.js and dependency versions
+require approval before installation or upgrade.
+
+Each task must include actual verification commands and outcomes, affected
+files, traceability, blockers and status. No task may begin until all accepted
+prerequisites are complete.
+
+## TASK-001 — Establish the approved toolchain and application baseline
+
+**Status:** Proposed
+**Requirements:** NFR-01, NFR-06, NFR-07
+**Dependencies:** None
+**Scope:** Create the initial npm/Electron/TypeScript/React/Vitest/ESLint/
+Prettier project structure; add only dependencies required by the approved
+baseline; configure strict TypeScript and Electron security defaults.
+
+**Acceptance criteria:**
+- The application opens in an approved Windows development environment.
+- `contextIsolation` is enabled, renderer sandboxing is enabled and renderer
+  Node integration is disabled.
+- A committed npm lockfile exists.
+- Type checking, linting and formatting commands are documented and runnable.
+- Existing test tooling has a passing baseline or reports an explicit
+  pre-existing result.
+
+**Tests:** Toolchain smoke tests; Electron configuration inspection.
+
+## TASK-002 — Implement pure vector and state types
+
+**Status:** Proposed
+**Requirements:** FR-06, NFR-05, NFR-07
+**Dependencies:** TASK-001
+**Scope:** Add immutable 1D-compatible state, derivative and sample types plus
+small vector operations. Public boundaries use explicit types and TSDoc.
+
+**Acceptance criteria:**
+- Position, velocity and acceleration support finite numeric components.
+- State and sample values are not mutated by utility functions.
+- Invalid dimensions and non-finite components are rejected.
+
+**Tests:** Unit tests for vector operations, immutability and invalid values.
+
+## TASK-003 — Implement and verify Euler and RK4 solvers
+
+**Status:** Proposed
+**Requirements:** FR-02, FR-03, NFR-03, NFR-05
+**Dependencies:** TASK-002
+**Scope:** Implement explicit Euler and classical RK4 as registered strategies
+through the numerical-solver contract.
+
+**Acceptance criteria:**
+- Both solvers advance an identical state contract for positive finite time
+  steps.
+- Both solvers reject non-finite inputs and non-advancing states.
+- A known ODE fixture verifies Euler first-order behavior.
+- A known smooth ODE fixture verifies RK4 fourth-order step-refinement
+  behavior.
+- Solver input state is never mutated.
+
+**Tests:** TDD unit tests and step-refinement fixtures.
+
+## TASK-004 — Implement free-fall model and input validation
+
+**Status:** Proposed
+**Requirements:** FR-03, FR-04, FR-11
+**Dependencies:** TASK-002
+**Scope:** Implement the 1D free-fall model and trusted-boundary validation for
+heights, speeds, direction, gravity, ground position, duration, step and
+sampling interval.
+
+**Approved guardrails:**
+- Height: 0 through 10,000 m.
+- Initial speed: 0 through 1,000 m/s.
+- Gravity magnitude: 0.01 through 100 m/s².
+- Integration step: 0.000001 through 1 s.
+- Maximum duration: 0.000001 through 3600 s.
+- Sampling interval must be greater than or equal to the integration step.
+- Initial height, initial speed and ground position use SI units.
+- No drag or bounce.
+
+**Acceptance criteria:**
+- Downward velocity is negative and upward velocity is positive.
+- Zero initial speed is released from rest regardless of direction.
+- Acceleration is constant and negative.
+- The ground event permits upward launch from ground instead of terminating
+  at the initial ground position.
+- Invalid and non-finite values are rejected with stable error codes.
+
+**Tests:** Unit tests for defaults, boundaries, invalid values, rest,
+downward launch, upward launch and ground-position cases.
+
+## TASK-005 — Implement simulation engine, sampling and termination
+
+**Status:** Proposed
+**Requirements:** FR-05, FR-06, FR-11, NFR-03, NFR-04
+**Dependencies:** TASK-003, TASK-004
+**Scope:** Add fixed nominal stepping, integer-indexed target sampling, initial
+and terminal samples, duration termination and ground crossing termination.
+
+**Approved behavior:**
+- Stop at ground crossing or maximum duration, whichever occurs first.
+- Shorten nominal steps where necessary to reach a target or final time.
+- Include initial and terminal samples without duplicate timestamps.
+- Retain the numerical terminal position even if it is slightly below ground;
+  do not clamp it.
+- Evaluate acceleration at every reported state.
+- Reject non-finite intermediate values and non-advancing time.
+- Reject runs beyond 1,000,000 steps or 100,000 samples per solver.
+
+**Acceptance criteria:**
+- Ordered finite samples include initial and terminal states.
+- Crossing an above-ground state to ground or below ground terminates the
+  run.
+- Ground-rest and downward-ground initial states terminate at time zero.
+- Upward launch from ground continues until it returns and crosses ground.
+- Identical immutable inputs produce identical outputs.
+- Work-limit violations return structured errors.
+
+**Tests:** TDD unit tests for Euler/RK4 fixtures, duration, crossing,
+sampling, initial ground states, non-finite values and resource limits.
+
+## TASK-006 — Implement walking-skeleton IPC and worker execution
+
+**Status:** Proposed
+**Requirements:** FR-09, NFR-02, NFR-08
+**Dependencies:** TASK-005
+**Scope:** Create a minimal renderer-to-preload-to-main-to-worker path that runs
+one fixed free-fall request and returns a numerical result.
+
+**Acceptance criteria:**
+- The renderer does not access Node APIs or the worker directly.
+- The preload API exposes only typed operations and subscriptions.
+- Main validates IPC payloads and sender identity.
+- One worker is created for an active run and cleaned up after completion.
+- One active run is permitted; concurrent starts are rejected.
+- Cancellation cooperatively terminates partial execution and does not publish
+  partial results as complete.
+- The UI remains usable while the calculation runs.
+- 20 ms acknowledgement and responsiveness are measured as benchmark targets.
+
+**Tests:** Integration tests for typed IPC, worker completion, cancellation,
+stale messages, resource cleanup and rejected concurrent runs.
+
+## TASK-007 — Implement run controls and complete input workflow
+
+**Status:** Proposed
+**Requirements:** FR-01, FR-03, FR-04, FR-09
+**Dependencies:** TASK-006
+**Scope:** Implement scenario selection, separate algorithm/object panels,
+solver selection, Run, Cancel and Reset controls and status/progress display.
+
+**Approved defaults:**
+- Initial height: 100 m.
+- Initial speed: 0 m/s.
+- Initial direction: Down.
+- Gravity: 9.81 m/s².
+- Ground position: 0 m.
+- Integration step: 0.01 s.
+- Maximum duration: 10 s.
+- Sampling interval: 0.1 s.
+- Numerical solver: RK4.
+
+**Acceptance criteria:**
+- Only free fall is selectable.
+- Both solver choices and single-solver choices run from the same input snapshot.
+- Invalid input is shown before execution.
+- Reset clears inputs and completed results.
+- Cancel cancels only active execution and retains completed results.
+- A subsequent valid run is usable after cancellation or failure.
+
+**Tests:** Component/integration tests for forms, validation, run lifecycle,
+reset, cancel and previous-result retention.
+
+## TASK-008 — Implement side-by-side result table
+
+**Status:** Proposed
+**Requirements:** FR-06, FR-07
+**Dependencies:** TASK-005, TASK-007
+**Scope:** Implement a results table with time, position, velocity and
+acceleration values, using separate solver columns when both solvers run.
+
+**Acceptance criteria:**
+- Table units and column labels are explicit.
+- Full-precision values are retained for export.
+- Display precision is configurable by the user.
+- Initial and terminal samples remain accessible.
+- Long result sets use pagination or virtualization.
+
+**Tests:** Unit/component tests for sample alignment, precision, endpoints,
+empty results and large-result rendering.
+
+## TASK-009 — Implement Plotly position, velocity and acceleration charts
+
+**Status:** Proposed
+**Requirements:** FR-08
+**Dependencies:** TASK-005, TASK-007
+**Scope:** Add three separate local Plotly charts for position, velocity and
+acceleration versus time.
+
+**Acceptance criteria:**
+- Three charts use the same underlying result data as the table.
+- Euler and RK4 are distinguishable and use color-blind-safe labels.
+- Axes identify SI units.
+- Zoom and value inspection are available.
+- Keyboard and screen-reader-accessible controls are provided.
+- No analytical curve or animation is rendered.
+
+**Tests:** Component tests for labels, data series and empty/error states;
+Electron smoke tests for chart rendering and interaction.
+
+## TASK-010 — Implement CSV export
+
+**Status:** Proposed
+**Requirements:** FR-10
+**Dependencies:** TASK-005, TASK-007
+**Scope:** Add trusted-backend save-dialog export of completed numerical results.
+
+**CSV contract:**
+- UTF-8, dot decimal, header row and CRLF line endings.
+- Raw full-precision numerical values.
+- One row per sample per solver.
+- Include solver ID, time, position, velocity and acceleration.
+- Include run ID, scenario ID, solver final time and termination reason,
+  height, speed/direction, gravity, ground position, integration step,
+  maximum duration and sampling interval.
+
+**Acceptance criteria:**
+- Exported values match completed in-memory results.
+- Both selected solver series are present.
+- Canceling the save dialog writes no file.
+- Existing files require an overwrite confirmation.
+- File failures return understandable errors.
+
+**Tests:** Integration tests for serialization, metadata, both solvers,
+dialog cancellation, overwrite confirmation and filesystem failures.
+
+## TASK-011 — Complete Electron end-to-end verification and release baseline
+
+**Status:** Proposed
+**Requirements:** FR-01 through FR-11, NFR-01 through NFR-08
+**Dependencies:** TASK-001 through TASK-010
+**Scope:** Add Playwright critical workflows and complete Windows packaging
+verification using approved versions and scripts.
+
+**Acceptance criteria:**
+- Electron installs and launches on Windows 10/11 64-bit.
+- One solver runs and displays table and charts.
+- Both solvers run and display comparable values.
+- Cancel remains responsive and retains completed results.
+- Invalid input is shown safely.
+- CSV export writes the approved format.
+- Security, CSP, context isolation and renderer sandbox checks pass.
+- Existing tests, type checking, linting, formatting and build checks pass.
+- Actual commands and outcomes are recorded.
+
+**Tests:** Critical Electron E2E workflows and packaging smoke test.
+
+## Development order
+
+1. TASK-001
+2. TASK-002
+3. TASK-003
+4. TASK-004
+5. TASK-005
+6. TASK-006 walking skeleton
+7. TASK-007
+8. TASK-008
+9. TASK-009
+10. TASK-010
+11. TASK-011
+
+The walking skeleton in TASK-006 demonstrates the smallest end-to-end
+renderer, preload, IPC, worker and numerical-result path before the remaining
+presentation and export tasks are implemented.
+
+## Development diary
+
+### 2026-11-28 — TASK-001
+
+**Status:** Blocked for final Windows launch acceptance
+
+**Scope completed:**
+
+- Initialized npm with the `falling-objects` package name.
+- Added Electron, React, React DOM, TypeScript, Vite, Vitest, ESLint,
+  Prettier, Playwright, Electron Forge and Windows/ZIP Forge makers.
+- Added strict TypeScript configuration and scoped source/test structure.
+- Added a restricted preload context bridge and secure baseline BrowserWindow
+  configuration.
+- Enabled context isolation, renderer sandboxing and disabled renderer Node
+  integration.
+- Added CSP headers, navigation restriction and new-window denial.
+- Added Electron Forge Vite configuration for main, preload and renderer
+  bundles.
+- Added project ignore rules.
+- Updated application-specific README setup and command documentation.
+
+**Actual verification:**
+
+- `npm ci`: passed from the committed lockfile; 292 packages restored.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm test`: passed, 1 test file and 1 test.
+- `npm run format:check`: passed for project source and configuration.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- `npm start`: could not complete launch in this environment because Electron
+  reported the missing Linux system library `libatk-1.0.so.0`. This is a host
+  dependency limitation for the Linux development shell, not a Windows-target
+  launch result.
+
+**Architecture/dependency changes:** None beyond the approved baseline
+toolchain. Exact package versions are recorded in `package.json` and
+`package-lock.json`.
+
+**Outstanding issue:** Verify the application opens on an approved Windows
+10/11 64-bit host. TASK-001 is therefore Blocked until that applicable launch
+criterion is verified or a human exception is approved.
+
+**Proposed next task:** TASK-002 — Implement pure vector and state types.
+
+## Open decisions for future tasks
+
+No implementation task should resolve these without separate approval:
+
+- Supported Node.js and exact dependency versions.
+- Electron/Forge and Plotly package versions.
+- Any final benchmark hardware profile for 20 ms targets.
+- Whether the approved impact behavior becomes exact ground-time/root
+  localization in a later architecture change.
+- Future 2D/3D scenarios, additional solvers, drag and saved projects.

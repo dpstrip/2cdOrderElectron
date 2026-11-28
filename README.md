@@ -180,20 +180,38 @@ Open the repository root in your AI coding tool. Confirm it can read the project
 Give the agent this prompt:
 
 ```text
-Read AGENTS.md and README.md. Follow AGENTS.md as mandatory standards.
-I want to build the following application: [describe application].
-Interview me to clarify scope, users, inputs, outputs, business rules,
-validation, errors and non-functional requirements. Propose missing
-requirements and identify assumptions and open decisions.
-Create spec.md with unique requirement IDs and measurable acceptance
-criteria. Distinguish proposed from approved requirements.
-Stop and request my approval. Do not write application code or install
-packages.
+Read the following existing project documents:
+
+- README.md
+- AGENTS.md
+- spec.md
+- docs/architecture.md
+
+Review the specification and architecture for completeness, consistency and compliance with AGENTS.md.
+
+Identify:
+
+1. Missing requirements.
+2. Unresolved decisions.
+3. Architectural inconsistencies.
+4. Requirements not supported by the architecture.
+5. Potential implementation risks.
+6. Questions that need to be answered before development begins.
+
+Ask me questions to resolve these issues.
+
+Do not recreate or modify existing documents without my approval.
+
+Once I have approved the specification and architecture, create a proposed plan.md containing small, independently testable implementation tasks, beginning with a walking skeleton.
+
+Stop and request my approval of the implementation plan.
+
+Do not write application code.
 ```
 
 Review the specification, resolve blocking questions and explicitly approve it.
 
-### Step 2 — Design the architecture
+### Step 2 — Design the architecture - Only run this if you do not have a architecture.md file
 
 ```text
 Read AGENTS.md, README.md and the approved spec.md.
@@ -300,12 +318,30 @@ Use the actual scripts defined in `package.json`. The first setup task may not h
 
 ## 7. Application-specific onboarding (complete during development)
 
-- Application name and purpose: TBD.
-- Supported operating systems and prerequisites: TBD.
-- Approved Node.js/npm versions and dependency versions: TBD.
-- Configuration and environment variables (names only, never secrets): TBD.
-- Installation, launch, test and packaging commands: TBD; verify against package.json.
-- Local data locations, troubleshooting and release instructions: TBD as applicable.
+- Application name and purpose: Falling-Objects calculates the position,
+  velocity and acceleration of an object in a one-dimensional constant-gravity
+  free-fall model.
+- Supported operating systems and prerequisites: Windows 10/11 64-bit is the
+  initial target. Development requires Node.js and npm.
+- Approved Node.js/npm versions: Node.js 24.22.2 and npm 11.19.1 were used for
+  the initial setup; supported project versions remain to be confirmed by the
+  owner before release.
+- Dependency versions: Exact versions are recorded in `package.json` and
+  `package-lock.json`.
+- Configuration and environment variables: No environment variables are
+  required for the baseline application. Never commit secrets.
+- Installation: `npm ci`.
+- Launch: `npm start`.
+- Unit tests: `npm test`.
+- End-to-end tests: `npm run test:e2e` after the Playwright project is configured.
+- Type checking: `npm run typecheck`.
+- Linting: `npm run lint`.
+- Formatting: `npm run format:check`; apply formatting with `npm run format`.
+- Build/package: `npm run build`.
+- Distribution: `npm run make` produces approved Electron Forge packages.
+- Local data locations and troubleshooting: Completed simulations are held in
+  memory only. CSV export and release instructions are implemented in later
+  approved tasks.
 
 ## 8. Starting the next project
 
