@@ -191,7 +191,7 @@ stale messages, resource cleanup and rejected concurrent runs.
 
 ## TASK-007 — Implement run controls and complete input workflow
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-01, FR-03, FR-04, FR-09
 **Dependencies:** TASK-006
 **Scope:** Implement scenario selection, separate algorithm/object panels,
@@ -574,8 +574,8 @@ remains an environment limitation recorded under TASK-001.
 - Identical inputs produce immutable deterministic results: passed.
 - Step/sample limits return structured errors: passed.
 
-**TASK-006 is complete.** TASK-007 remains proposed and
-has not been started.
+**TASK-006 is complete.** TASK-007 was subsequently authorized and is recorded
+below.
 
 ### 2026-11-28 — TASK-006
 
@@ -659,8 +659,89 @@ Windows 10/11 verification were not possible in this Linux environment; the
 existing TASK-001 host limitation (missing Linux `libatk-1.0.so.0`) applies.
 No implementation or automated-check blockers remain for human review.
 
-**Proposed next task:** TASK-007 — Implement run controls and complete input
-workflow. Not started; requires separate authorization.
+**Next task at that point:** TASK-007 — Implement run controls and complete
+input workflow. It was subsequently authorized and is recorded below.
+
+### 2026-11-28 — TASK-007
+
+**Status:** Complete
+**Human acceptance:** Accepted on 2026-11-28.
+
+**Scope and dependencies:** Implemented only the approved free-fall input and
+run-control workflow. TASK-006 was complete and synced at `c1d2895` before work
+began. No dependencies were added.
+
+**Files changed:**
+
+- `src/main/ipcValidation.ts`
+- `src/main/ipcValidation.test.ts`
+- `src/main/main.ts`
+- `src/preload/preload.ts`
+- `src/shared/simulationApi.ts`
+- `src/renderer/App.tsx`
+- `src/renderer/App.test.tsx`
+- `src/renderer/simulationForm.ts`
+- `src/renderer/simulationForm.test.ts`
+- `src/renderer/simulationRunState.ts`
+- `src/renderer/simulationRunState.test.ts`
+- `src/renderer/styles.css`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added the approved free-fall and algorithm settings with RK4 as the default,
+  separate numerical/object panels, a single free-fall scenario, and Euler/RK4
+  single or combined selection.
+- Converts form strings into one validated configuration snapshot using the
+  existing domain validators. Invalid, non-finite, out-of-range and
+  inconsistent inputs are identified before IPC execution.
+- Extended the narrow typed start API to carry the simulation configuration.
+  Main validates exact payload shapes and applies domain validation again
+  before creating a worker.
+- Added Run, Cancel, Reset, accessible field errors, status/progress display
+  and final-result presentation.
+- Run lifecycle state retains completed results when a later run is cancelled
+  or fails, clears them on Reset, and permits a subsequent run.
+
+**Actual verification:**
+
+- TDD red check: new form, renderer and IPC tests failed before their
+  implementations were added; corrected focused tests passed.
+- Focused form, run-state, renderer and IPC tests: passed, 4 files and 10 tests.
+- `npm test`: passed, 11 test files and 57 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- Built-worker smoke test: Euler and RK4 both completed using the same custom
+  height and upward-speed inputs.
+- `git diff --check`: passed.
+
+**Acceptance criteria:**
+
+- Only free fall is selectable: passed; the UI exposes no other scenario.
+- One or both methods use the same validated snapshot: passed by form tests and
+  the built-worker two-solver smoke test.
+- Invalid input is displayed before execution: passed by form validation tests,
+  accessible error rendering and main-process payload validation tests.
+- Reset restores approved form defaults and clears completed results: passed
+  by the reset implementation and run-state tests.
+- Cancellation applies only to the active run and retains previous results:
+  passed by the existing worker lifecycle tests and run-state tests.
+- A new run can follow cancellation or failure: passed by lifecycle state and
+  worker-manager tests.
+
+**Architecture/dependency changes:** No dependency or architecture changes.
+The existing typed IPC contract was extended only to carry the inputs required
+by this task.
+
+**Outstanding issues and risks:** Interactive Electron and Windows 10/11
+verification remain unavailable in this Linux environment; the existing host
+limitation (missing Linux `libatk-1.0.so.0`) applies. No automated-check
+blockers remain. The repository has no Playwright configuration or E2E tests.
+
+**Proposed next task:** TASK-008 — Implement side-by-side result table.
+Not started; requires separate authorization.
 
 ## Open decisions for future tasks
 

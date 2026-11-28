@@ -1,3 +1,25 @@
+import {
+  ValidationError,
+  validateAlgorithmConfiguration,
+} from '../domain/simulation/configuration';
+import { validateFreeFallConfiguration } from '../domain/simulation/freeFall';
+import type { SimulationRequest } from '../shared/simulationApi';
+
+const FREE_FALL_CONFIGURATION_KEYS = [
+  'initialHeight',
+  'initialSpeed',
+  'initialDirection',
+  'gravityMagnitude',
+  'groundPosition',
+];
+
+const ALGORITHM_CONFIGURATION_KEYS = [
+  'solverIds',
+  'integrationStep',
+  'maximumDuration',
+  'sampleInterval',
+];
+
 /** Checks that an IPC request came from this application's current main frame. */
 export function isTrustedRenderer(
   sender: object,
@@ -13,9 +35,78 @@ export function isTrustedRenderer(
   );
 }
 
-/** Accepts only an invoke request that carries no renderer-controlled payload. */
-export function hasNoPayload(payload: unknown): payload is undefined {
-  return payload === undefined;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasExactKeys(
+  value: unknown,
+  expectedKeys: readonly string[],
+): value is Record<string, unknown> {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const keys = Object.keys(value);
+  return (
+    keys.length === expectedKeys.length &&
+    expectedKeys.every((key) => Object.hasOwn(value, key))
+  );
+}
+
+export type SimulationRequestValidation =
+  | { readonly ok: true; readonly request: SimulationRequest }
+  | {
+      readonly ok: false;
+      readonly code: string;
+      readonly message: string;
+    };
+
+/** Validates the exact renderer payload and applies domain configuration rules. */
+export function validateSimulationRequestPayload(
+  payload: unknown,
+): SimulationRequestValidation {
+  if (
+    !hasExactKeys(payload, [
+      'freeFallConfiguration',
+      'algorithmConfiguration',
+    ]) ||
+    !hasExactKeys(
+      payload.freeFallConfiguration,
+      FREE_FALL_CONFIGURATION_KEYS,
+    ) ||
+    !hasExactKeys(payload.algorithmConfiguration, ALGORITHM_CONFIGURATION_KEYS)
+  ) {
+    return {
+      ok: false,
+      code: 'INVALID_REQUEST',
+      message: 'A complete free-fall simulation configuration is required',
+    };
+  }
+
+  try {
+    return {
+      ok: true,
+      request: {
+        freeFallConfiguration: validateFreeFallConfiguration(
+          payload.freeFallConfiguration,
+        ),
+        algorithmConfiguration: validateAlgorithmConfiguration(
+          payload.algorithmConfiguration,
+        ),
+      },
+    };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return {
+        ok: false,
+        code: error.code,
+        message: error.message,
+      };
+    }
+
+    throw error;
+  }
 }
 
 /** Extracts a UUID run identifier from an exact-shape cancel request. */

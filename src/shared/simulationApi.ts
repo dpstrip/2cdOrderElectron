@@ -2,7 +2,14 @@ import type {
   SolverResult,
   SimulationProgress,
 } from '../domain/simulation/engine';
+import type { AlgorithmConfiguration } from '../domain/simulation/configuration';
+import type { FreeFallConfiguration } from '../domain/simulation/freeFall';
 import type { AppInfo } from './appInfo';
+
+export interface SimulationRequest {
+  readonly freeFallConfiguration: FreeFallConfiguration;
+  readonly algorithmConfiguration: AlgorithmConfiguration;
+}
 
 export type StartSimulationResponse =
   | { readonly ok: true; readonly runId: string }
@@ -42,7 +49,7 @@ export type SimulationEvent =
 /** Narrow renderer API exposed through the context bridge. */
 export interface FallingObjectsApi {
   getAppInfo(): AppInfo;
-  startSimulation(): Promise<StartSimulationResponse>;
+  startSimulation(request: SimulationRequest): Promise<StartSimulationResponse>;
   cancelSimulation(runId: string): Promise<CancelSimulationResponse>;
   onSimulationEvent(listener: (event: SimulationEvent) => void): () => void;
 }

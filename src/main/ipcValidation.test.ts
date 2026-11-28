@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ALGORITHM_CONFIGURATION } from '../domain/simulation/configuration';
+import { DEFAULT_FREE_FALL_CONFIGURATION } from '../domain/simulation/freeFall';
 import {
-  hasNoPayload,
   isTrustedRenderer,
   parseCancelPayload,
+  validateSimulationRequestPayload,
 } from './ipcValidation';
 
 describe('IPC boundary validation', () => {
@@ -15,9 +17,42 @@ describe('IPC boundary validation', () => {
     expect(isTrustedRenderer(contents, {}, contents, frame)).toBe(false);
   });
 
-  it('accepts no renderer payload for the fixed simulation request', () => {
-    expect(hasNoPayload(undefined)).toBe(true);
-    expect(hasNoPayload({})).toBe(false);
+  it('validates exact simulation payloads before accepting a run', () => {
+    const parsed = validateSimulationRequestPayload({
+      freeFallConfiguration: DEFAULT_FREE_FALL_CONFIGURATION,
+      algorithmConfiguration: {
+        ...DEFAULT_ALGORITHM_CONFIGURATION,
+        solverIds: ['euler', 'rk4'],
+      },
+    });
+
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.request.algorithmConfiguration.solverIds).toEqual([
+        'euler',
+        'rk4',
+      ]);
+    }
+  });
+
+  it('rejects invalid configurations and unexpected payload fields', () => {
+    expect(
+      validateSimulationRequestPayload({
+        freeFallConfiguration: {
+          ...DEFAULT_FREE_FALL_CONFIGURATION,
+          initialHeight: -1,
+        },
+        algorithmConfiguration: DEFAULT_ALGORITHM_CONFIGURATION,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INITIAL_HEIGHT' });
+
+    expect(
+      validateSimulationRequestPayload({
+        freeFallConfiguration: DEFAULT_FREE_FALL_CONFIGURATION,
+        algorithmConfiguration: DEFAULT_ALGORITHM_CONFIGURATION,
+        extra: true,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_REQUEST' });
   });
 
   it('accepts only an exact-shape UUID cancel request', () => {

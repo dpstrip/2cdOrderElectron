@@ -4,6 +4,7 @@ import { SIMULATION_IPC_CHANNELS } from '../shared/simulationApi';
 import type {
   FallingObjectsApi,
   SimulationEvent,
+  SimulationRequest,
 } from '../shared/simulationApi';
 
 const appInfo: AppInfo = {
@@ -13,7 +14,8 @@ const appInfo: AppInfo = {
 
 const fallingObjectsApi: FallingObjectsApi = Object.freeze({
   getAppInfo: (): AppInfo => appInfo,
-  startSimulation: () => ipcRenderer.invoke(SIMULATION_IPC_CHANNELS.start),
+  startSimulation: (request: SimulationRequest) =>
+    ipcRenderer.invoke(SIMULATION_IPC_CHANNELS.start, request),
   cancelSimulation: (runId: string) =>
     ipcRenderer.invoke(SIMULATION_IPC_CHANNELS.cancel, { runId }),
   onSimulationEvent: (listener: (event: SimulationEvent) => void) => {

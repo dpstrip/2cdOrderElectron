@@ -1,7 +1,5 @@
 import { app, BrowserWindow, ipcMain, session } from 'electron';
 import path from 'node:path';
-import { DEFAULT_ALGORITHM_CONFIGURATION } from '../domain/simulation/configuration';
-import { DEFAULT_FREE_FALL_CONFIGURATION } from '../domain/simulation/freeFall';
 import { SIMULATION_IPC_CHANNELS } from '../shared/simulationApi';
 import type {
   CancelSimulationResponse,
@@ -10,9 +8,9 @@ import type {
 } from '../shared/simulationApi';
 import { SimulationWorkerManager } from '../infrastructure/workers/workerManager';
 import {
-  hasNoPayload,
   isTrustedRenderer,
   parseCancelPayload,
+  validateSimulationRequestPayload,
 } from './ipcValidation';
 
 let mainWindow: BrowserWindow | undefined;
@@ -48,18 +46,16 @@ const registerSimulationHandlers = (): void => {
         };
       }
 
-      if (!hasNoPayload(payload)) {
+      const validation = validateSimulationRequestPayload(payload);
+      if (!validation.ok) {
         return {
           ok: false,
-          code: 'INVALID_REQUEST',
-          message: 'The simulation request must not include a payload',
+          code: validation.code,
+          message: validation.message,
         };
       }
 
-      return workerManager.start({
-        freeFallConfiguration: DEFAULT_FREE_FALL_CONFIGURATION,
-        algorithmConfiguration: DEFAULT_ALGORITHM_CONFIGURATION,
-      });
+      return workerManager.start(validation.request);
     },
   );
 

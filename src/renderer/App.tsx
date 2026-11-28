@@ -1,91 +1,156 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import type { FormEvent, ReactElement } from 'react';
 import type { AppInfo } from '../shared/appInfo';
-import type { ReactElement } from 'react';
+import type {
+  SimulationFormField,
+  SimulationFormValues,
+  SimulationNumericFormField,
+} from './simulationForm';
+import {
+  DEFAULT_SIMULATION_FORM_VALUES,
+  validateSimulationForm,
+} from './simulationForm';
+import {
+  INITIAL_SIMULATION_RUN_STATE,
+  simulationRunReducer,
+} from './simulationRunState';
 import type { SolverResult } from '../domain/simulation/engine';
 
 export function App(): ReactElement {
   const appInfo: AppInfo = window.fallingObjects.getAppInfo();
-  const [isRunning, setIsRunning] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
-  const [runId, setRunId] = useState<string>();
-  const [status, setStatus] = useState('Ready');
-  const [progress, setProgress] = useState(0);
-  const [results, setResults] = useState<readonly SolverResult[]>([]);
-  const terminalRuns = useRef(new Set<string>());
+  const [formValues, setFormValues] = useState(DEFAULT_SIMULATION_FORM_VALUES);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<SimulationFormField, string>>
+  >({});
+  const [runState, dispatch] = useReducer(
+    simulationRunReducer,
+    INITIAL_SIMULATION_RUN_STATE,
+  );
+  const terminalRunId = useRef<string | undefined>(undefined);
 
   useEffect(
     () =>
       window.fallingObjects.onSimulationEvent((event) => {
         switch (event.type) {
           case 'progress':
-            setIsRunning(true);
-            setStatus(
-              `Running ${event.progress.solverId}: ${event.progress.completedTime.toFixed(2)} / ${event.progress.maximumDuration.toFixed(2)} s`,
-            );
-            setProgress(
-              Math.min(
-                event.progress.completedTime / event.progress.maximumDuration,
-                1,
-              ),
-            );
+            dispatch({ type: 'progress', progress: event.progress });
             break;
           case 'completed':
-            terminalRuns.current.add(event.runId);
-            setResults(event.results);
-            setIsRunning(false);
-            setIsCancelling(false);
-            setRunId(undefined);
-            setProgress(1);
-            setStatus('Simulation complete');
+            terminalRunId.current = event.runId;
+            dispatch({ type: 'completed', results: event.results });
             break;
           case 'cancelled':
-            terminalRuns.current.add(event.runId);
-            setIsRunning(false);
-            setIsCancelling(false);
-            setRunId(undefined);
-            setStatus('Simulation cancelled');
+            terminalRunId.current = event.runId;
+            dispatch({ type: 'cancelled' });
             break;
           case 'failed':
-            terminalRuns.current.add(event.runId);
-            setIsRunning(false);
-            setIsCancelling(false);
-            setRunId(undefined);
-            setStatus(`Simulation failed: ${event.message}`);
+            terminalRunId.current = event.runId;
+            dispatch({ type: 'failed', message: event.message });
             break;
         }
       }),
     [],
   );
 
-  const startSimulation = async (): Promise<void> => {
-    setIsRunning(true);
-    setRunId(undefined);
-    setStatus('Starting simulation');
-    setProgress(0);
+  function updateFormField<K extends keyof SimulationFormValues>(
+    field: K,
+    value: SimulationFormValues[K],
+  ): void {
+    setFormValues((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next[field];
+      delete next.form;
+      return next;
+    });
+  }
+
+  function renderFieldError(field: SimulationFormField): ReactElement | null {
+    const message = fieldErrors[field];
+    return message ? (
+      <p className="field-error" id={`${field}-error`} role="alert">
+        {message}
+      </p>
+    ) : null;
+  }
+
+  function renderNumberInput(
+    field: SimulationNumericFormField,
+    label: string,
+    unit: string,
+    min?: number,
+    max?: number,
+  ): ReactElement {
+    const error = fieldErrors[field];
+    return (
+      <div className="form-field">
+        <label htmlFor={field}>
+          {label} ({unit})
+        </label>
+        <input
+          id={field}
+          name={field}
+          type="number"
+          step="any"
+          min={min}
+          max={max}
+          required
+          value={formValues[field]}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${field}-error` : undefined}
+          onChange={(event) =>
+            updateFormField(field, event.currentTarget.value)
+          }
+        />
+        {renderFieldError(field)}
+      </div>
+    );
+  }
+
+  async function startSimulation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const validation = validateSimulationForm(formValues);
+    setFieldErrors(validation.ok ? {} : validation.fieldErrors);
+    if (!validation.ok) {
+      dispatch({
+        type: 'start-rejected',
+        message: 'Check the highlighted inputs before running.',
+      });
+      return;
+    }
+
+    terminalRunId.current = undefined;
+    dispatch({ type: 'start-requested' });
 
     try {
-      const response = await window.fallingObjects.startSimulation();
+      const response = await window.fallingObjects.startSimulation(
+        validation.request,
+      );
       if (!response.ok) {
-        setIsRunning(false);
-        setRunId(undefined);
-        setStatus(`Could not start simulation: ${response.message}`);
+        dispatch({
+          type: 'start-rejected',
+          message: `Could not start simulation: ${response.message}`,
+        });
         return;
       }
 
-      if (terminalRuns.current.has(response.runId)) {
+      if (terminalRunId.current === response.runId) {
+        terminalRunId.current = undefined;
         return;
       }
 
-      setRunId(response.runId);
-      setStatus('Simulation running');
+      dispatch({ type: 'started', runId: response.runId });
     } catch {
-      setIsRunning(false);
-      setRunId(undefined);
-      setStatus('The simulation request could not be completed');
+      dispatch({
+        type: 'start-rejected',
+        message: 'The simulation request could not be completed.',
+      });
     }
-  };
+  }
 
-  const cancelSimulation = async (): Promise<void> => {
+  async function cancelSimulation(): Promise<void> {
+    const runId = runState.runId;
     if (!runId) {
       return;
     }
@@ -93,66 +158,206 @@ export function App(): ReactElement {
     try {
       const response = await window.fallingObjects.cancelSimulation(runId);
       if (!response.ok) {
-        setStatus(`Could not cancel simulation: ${response.message}`);
-      } else if (!response.cancelled) {
-        setStatus('No active simulation to cancel');
-        setIsRunning(false);
-        setRunId(undefined);
-      } else if (!terminalRuns.current.has(runId)) {
-        setIsCancelling(true);
-        setStatus('Cancellation requested');
+        dispatch({
+          type: 'cancel-rejected',
+          message: `Could not cancel simulation: ${response.message}`,
+        });
+      } else if (terminalRunId.current !== runId && !response.cancelled) {
+        dispatch({ type: 'cancel-not-active' });
+      } else if (terminalRunId.current !== runId) {
+        dispatch({ type: 'cancel-requested' });
       }
     } catch {
-      setStatus('The cancellation request could not be completed');
+      dispatch({
+        type: 'cancel-rejected',
+        message: 'The cancellation request could not be completed.',
+      });
     }
-  };
+  }
+
+  function resetForm(): void {
+    setFormValues(DEFAULT_SIMULATION_FORM_VALUES);
+    setFieldErrors({});
+    dispatch({ type: 'reset' });
+  }
+
+  const results: readonly SolverResult[] = runState.results;
 
   return (
     <main>
       <h1>{appInfo.name}</h1>
       <p>One-dimensional falling-object simulation</p>
       <p>Version {appInfo.version}</p>
-      <section aria-labelledby="simulation-heading">
-        <h2 id="simulation-heading">Walking-skeleton simulation</h2>
-        <p role="status" aria-live="polite">
-          {status}
-        </p>
-        {isRunning && (
-          <progress aria-label="Simulation progress" max={1} value={progress} />
-        )}
-        <div className="controls">
-          <button
-            type="button"
-            disabled={isRunning}
-            onClick={() => void startSimulation()}
+      <p role="status" aria-live="polite">
+        {runState.status}
+      </p>
+      {runState.isRunning && (
+        <progress
+          aria-label="Simulation progress"
+          max={1}
+          value={runState.progress}
+        />
+      )}
+      <form onSubmit={(event) => void startSimulation(event)} noValidate>
+        <section aria-labelledby="scenario-heading">
+          <h2 id="scenario-heading">Scenario</h2>
+          <label htmlFor="scenario">Physical scenario</label>
+          <select id="scenario" value="free-fall" disabled>
+            <option value="free-fall">Free fall</option>
+          </select>
+        </section>
+
+        <fieldset disabled={runState.isRunning}>
+          <legend>Numerical method</legend>
+          <fieldset
+            aria-describedby={
+              fieldErrors.solverIds ? 'solverIds-error' : undefined
+            }
           >
-            Run default simulation
+            <legend>Solver selection</legend>
+            <label>
+              <input
+                type="checkbox"
+                name="solverIds"
+                value="euler"
+                checked={formValues.solverIds.includes('euler')}
+                aria-invalid={Boolean(fieldErrors.solverIds)}
+                onChange={(event) => {
+                  const solverIds = event.currentTarget.checked
+                    ? [...formValues.solverIds, 'euler' as const]
+                    : formValues.solverIds.filter(
+                        (solverId) => solverId !== 'euler',
+                      );
+                  updateFormField('solverIds', solverIds);
+                }}
+              />
+              Euler
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                name="solverIds"
+                value="rk4"
+                checked={formValues.solverIds.includes('rk4')}
+                aria-invalid={Boolean(fieldErrors.solverIds)}
+                onChange={(event) => {
+                  const solverIds = event.currentTarget.checked
+                    ? [...formValues.solverIds, 'rk4' as const]
+                    : formValues.solverIds.filter(
+                        (solverId) => solverId !== 'rk4',
+                      );
+                  updateFormField('solverIds', solverIds);
+                }}
+              />
+              RK4
+            </label>
+            {renderFieldError('solverIds')}
+          </fieldset>
+          <div className="form-grid">
+            {renderNumberInput(
+              'integrationStep',
+              'Integration step',
+              's',
+              0.000001,
+              1,
+            )}
+            {renderNumberInput(
+              'maximumDuration',
+              'Maximum duration',
+              's',
+              0.000001,
+              3600,
+            )}
+            {renderNumberInput(
+              'sampleInterval',
+              'Sampling interval',
+              's',
+              Number(formValues.integrationStep) || 0.000001,
+            )}
+          </div>
+          {renderFieldError('form')}
+        </fieldset>
+
+        <fieldset disabled={runState.isRunning}>
+          <legend>Free-fall object</legend>
+          <div className="form-grid">
+            {renderNumberInput(
+              'initialHeight',
+              'Initial height',
+              'm',
+              0,
+              10000,
+            )}
+            {renderNumberInput('initialSpeed', 'Initial speed', 'm/s', 0, 1000)}
+            <div className="form-field">
+              <label htmlFor="initialDirection">Initial direction</label>
+              <select
+                id="initialDirection"
+                value={formValues.initialDirection}
+                onChange={(event) => {
+                  if (
+                    event.currentTarget.value === 'up' ||
+                    event.currentTarget.value === 'down'
+                  ) {
+                    updateFormField(
+                      'initialDirection',
+                      event.currentTarget.value,
+                    );
+                  }
+                }}
+              >
+                <option value="down">Down</option>
+                <option value="up">Up</option>
+              </select>
+            </div>
+            {renderNumberInput(
+              'gravityMagnitude',
+              'Gravity magnitude',
+              'm/s²',
+              0.01,
+              100,
+            )}
+            {renderNumberInput('groundPosition', 'Ground position', 'm')}
+          </div>
+        </fieldset>
+
+        <div className="controls">
+          <button type="submit" disabled={runState.isRunning}>
+            Run simulation
           </button>
           <button
             type="button"
-            disabled={!runId || isCancelling}
+            disabled={runState.isRunning}
+            onClick={resetForm}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            disabled={!runState.runId || runState.isCancelling}
             onClick={() => void cancelSimulation()}
           >
             Cancel
           </button>
         </div>
-        {results.map((result) => {
-          const finalSample = result.samples.at(-1);
-          return (
-            <section
-              key={result.solverId}
-              aria-label={`${result.solverId} result`}
-            >
-              <h3>{result.solverId.toUpperCase()} result</h3>
-              <p>
-                Final time: {result.finalTime.toFixed(3)} s; final position:{' '}
-                {finalSample?.position[0]?.toFixed(3)} m
-              </p>
-              <p>Termination: {result.terminationReason}</p>
-            </section>
-          );
-        })}
-      </section>
+      </form>
+
+      {results.map((result) => {
+        const finalSample = result.samples.at(-1);
+        return (
+          <section
+            key={result.solverId}
+            aria-label={`${result.solverId} result`}
+          >
+            <h2>{result.solverId.toUpperCase()} result</h2>
+            <p>
+              Final time: {result.finalTime.toFixed(3)} s; final position:{' '}
+              {finalSample?.position[0]?.toFixed(3)} m
+            </p>
+            <p>Termination: {result.terminationReason}</p>
+          </section>
+        );
+      })}
     </main>
   );
 }
