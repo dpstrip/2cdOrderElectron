@@ -1,0 +1,51 @@
+
+
+# Dependencies
+node_modules/
+
+# TypeScript and build output
+*.tsbuildinfo
+dist/
+out/
+.vite/
+.webpack/
+.cache/
+
+# Electron Forge and packaged applications
+release/
+make/
+
+# Tests and coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+._*
+Thumbs.db
