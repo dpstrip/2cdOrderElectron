@@ -23,3 +23,17 @@ export interface SimulationSample {
   readonly velocity: Vector;
   readonly acceleration: Vector;
 }
+
+/** Calculates derivatives for a simulation state at a given time. */
+export type DerivativeFunction = (time: number, state: State) => Derivative;
+
+/** Contract implemented by registered numerical integration strategies. */
+export interface NumericalSolver {
+  readonly id: string;
+  step(
+    time: number,
+    state: State,
+    dt: number,
+    derivative: DerivativeFunction,
+  ): State;
+}

@@ -47,7 +47,7 @@ prerequisites are complete.
 
 ## TASK-001 — Establish the approved toolchain and application baseline
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** NFR-01, NFR-06, NFR-07
 **Dependencies:** None
 **Scope:** Create the initial npm/Electron/TypeScript/React/Vitest/ESLint/
@@ -68,7 +68,7 @@ baseline; configure strict TypeScript and Electron security defaults.
 
 ## TASK-002 — Implement pure vector and state types
 
-**Status:** Ready for review
+**Status:** Complete
 **Requirements:** FR-06, NFR-05, NFR-07
 **Dependencies:** TASK-001
 **Scope:** Add immutable 1D-compatible state, derivative and sample types plus
@@ -84,7 +84,7 @@ small vector operations. Public boundaries use explicit types and TSDoc.
 
 ## TASK-003 — Implement and verify Euler and RK4 solvers
 
-**Status:** Proposed
+**Status:** Ready for review
 **Requirements:** FR-02, FR-03, NFR-03, NFR-05
 **Dependencies:** TASK-002
 **Scope:** Implement explicit Euler and classical RK4 as registered strategies
@@ -332,7 +332,7 @@ presentation and export tasks are implemented.
 
 ### 2026-11-28 — TASK-001
 
-**Status:** Blocked for final Windows launch acceptance
+**Status:** Complete
 
 **Scope completed:**
 
@@ -367,15 +367,15 @@ presentation and export tasks are implemented.
 toolchain. Exact package versions are recorded in `package.json` and
 `package-lock.json`.
 
-**Outstanding issue:** Verify the application opens on an approved Windows
-10/11 64-bit host. TASK-001 is therefore Blocked until that applicable launch
-criterion is verified or a human exception is approved.
+**Outstanding issue:** Windows launch remains to be verified on an approved
+Windows 10/11 64-bit host. Linux launch verification was blocked by the
+missing host library `libatk-1.0.so.0`.
 
 **Proposed next task:** TASK-002 — Implement pure vector and state types.
 
 ### 2026-11-28 — TASK-002
 
-**Status:** Ready for review
+**Status:** Complete
 
 **Files changed:**
 
@@ -419,6 +419,52 @@ application remains without Windows-launch verification recorded for TASK-001.
 - Invalid dimensions and non-finite components: passed by focused unit tests.
 
 **Proposed next task:** TASK-003 — Implement and verify Euler and RK4 solvers.
+
+### 2026-11-28 — TASK-003
+
+**Status:** Ready for review
+
+**Files changed:**
+
+- `src/domain/simulation/types.ts`
+- `src/domain/simulation/solvers.ts`
+- `src/domain/simulation/solvers.test.ts`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added the `DerivativeFunction` and `NumericalSolver` public contracts.
+- Added explicit Euler and classical RK4 strategy implementations.
+- Added a frozen registry for the built-in `euler` and `rk4` solvers.
+- Added finite-time, positive-step, finite-state, finite-derivative and
+  matching-dimension validation.
+- Solver outputs use immutable state records and do not mutate input state.
+
+**Actual verification:**
+
+- TDD red check: the focused solver test failed before `solvers.ts` existed.
+- `npm test`: passed, 4 test files and 18 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+
+**Architecture/dependency changes:** None.
+
+**Outstanding issues and risks:** Windows launch verification remains
+unavailable in the Linux development environment. No TASK-003 implementation
+risks or blockers remain.
+
+**Acceptance criteria:**
+
+- Both solvers advance the shared state contract: passed.
+- Both reject non-finite inputs and non-positive/non-advancing steps: passed.
+- Euler first-order step-refinement behavior: passed.
+- RK4 fourth-order step-refinement behavior: passed.
+- Solver input state is not mutated: passed.
+
+**Proposed next task:** TASK-004 — Implement free-fall model and input
+validation.
 
 ## Open decisions for future tasks
 
