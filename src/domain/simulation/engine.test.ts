@@ -116,6 +116,28 @@ describe('SimulationEngine', () => {
     expect(Object.isFrozen(first.samples[0])).toBe(true);
   });
 
+  it('reports progress at each sample boundary', () => {
+    const progress: number[] = [];
+
+    engine.run(model({ initialHeight: 1000 }), EulerSolver.shared, config(), {
+      onProgress: (update) => progress.push(update.completedTime),
+    });
+
+    expect(progress).toEqual([0, 0.5, 1]);
+  });
+
+  it('aborts cooperatively when cancellation is requested', () => {
+    expect(() =>
+      engine.run(model({ initialHeight: 1000 }), EulerSolver.shared, config(), {
+        isCancelled: () => true,
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: 'CANCELLED',
+      }),
+    );
+  });
+
   it('rejects a solver not included in the selected configuration', () => {
     expect(() =>
       engine.run(model(), EulerSolver.shared, config({ solverIds: ['rk4'] })),

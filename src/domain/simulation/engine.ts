@@ -24,6 +24,20 @@ export interface SolverResult {
   readonly stepCount: number;
 }
 
+/** Lightweight progress data emitted at reported sample boundaries. */
+export interface SimulationProgress {
+  readonly solverId: string;
+  readonly completedTime: number;
+  readonly maximumDuration: number;
+  readonly completedSteps: number;
+}
+
+/** Optional cancellation and progress hooks for a running simulation. */
+export interface SimulationRunOptions {
+  readonly isCancelled?: () => boolean;
+  readonly onProgress?: (progress: SimulationProgress) => void;
+}
+
 /**
  * Structured numerical execution failure suitable for trusted-boundary reporting.
  */
@@ -110,6 +124,7 @@ export class SimulationEngine {
     model: PhysicsModel,
     solver: NumericalSolver,
     inputAlgorithmConfiguration: AlgorithmConfiguration,
+    options: SimulationRunOptions = {},
   ): SolverResult {
     const configuration = validateAlgorithmConfiguration(
       inputAlgorithmConfiguration,
@@ -127,6 +142,10 @@ export class SimulationEngine {
         'SOLVER_NOT_SELECTED',
         'The solver is not included in the selected algorithm configuration',
       );
+    }
+
+    if (options.isCancelled?.()) {
+      throw new SimulationError('CANCELLED', 'Simulation was cancelled');
     }
 
     const initialState = model.initialState();
@@ -167,6 +186,14 @@ export class SimulationEngine {
             createVector(sampleState.velocity, model.dimension),
             createVector(acceleration, model.dimension),
           ),
+        );
+        options.onProgress?.(
+          Object.freeze({
+            solverId: solver.id,
+            completedTime: sampleTime,
+            maximumDuration: configuration.maximumDuration,
+            completedSteps: stepCount,
+          }),
         );
       } catch (error) {
         throw new SimulationError(
@@ -212,6 +239,10 @@ export class SimulationEngine {
       }
 
       while (time < targetTime) {
+        if (options.isCancelled?.()) {
+          throw new SimulationError('CANCELLED', 'Simulation was cancelled');
+        }
+
         if (stepCount >= MAX_STEPS_PER_SOLVER) {
           throw new SimulationError(
             'MAX_STEPS_EXCEEDED',

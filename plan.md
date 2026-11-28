@@ -168,7 +168,7 @@ sampling, initial ground states, non-finite values and resource limits.
 
 ## TASK-006 — Implement walking-skeleton IPC and worker execution
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-09, NFR-02, NFR-08
 **Dependencies:** TASK-005
 **Scope:** Create a minimal renderer-to-preload-to-main-to-worker path that runs
@@ -574,8 +574,93 @@ remains an environment limitation recorded under TASK-001.
 - Identical inputs produce immutable deterministic results: passed.
 - Step/sample limits return structured errors: passed.
 
-**Proposed next task:** TASK-006 — Implement walking-skeleton IPC and worker
-execution.
+**TASK-006 is complete.** TASK-007 remains proposed and
+has not been started.
+
+### 2026-11-28 — TASK-006
+
+**Status:** Complete
+
+**Scope and dependencies:** Implemented only the approved fixed-default
+renderer-to-preload-to-main-to-worker path. TASK-005 was complete before work
+began. No dependency or requirement changes were made.
+
+**Files changed:**
+
+- `forge.config.mjs`
+- `vite.worker.config.mjs`
+- `src/domain/simulation/engine.ts`
+- `src/domain/simulation/engine.test.ts`
+- `src/infrastructure/workers/simulationWorker.ts`
+- `src/infrastructure/workers/workerProtocol.ts`
+- `src/infrastructure/workers/workerManager.ts`
+- `src/infrastructure/workers/workerManager.test.ts`
+- `src/main/main.ts`
+- `src/main/ipcValidation.ts`
+- `src/main/ipcValidation.test.ts`
+- `src/preload/preload.ts`
+- `src/renderer/App.tsx`
+- `src/renderer/env.d.ts`
+- `src/renderer/styles.css`
+- `src/shared/simulationApi.ts`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added typed start/cancel responses and progress/completion/cancellation/error
+  events. The preload exposes fixed operations and an unsubscribe function,
+  without exposing raw IPC or Node APIs.
+- Main validates the sending web contents and main frame, accepts no start
+  payload, validates the exact UUID cancellation shape, and composes approved
+  default configurations.
+- Added one-active-run worker management with unique run IDs, concurrent-run
+  rejection, stale-message filtering, structured worker failures, lifecycle
+  cleanup and main-process retention of the latest completed results.
+- Added cooperative cancellation using a shared atomic flag. The worker emits
+  cancellation only after stopping and never reports a cancelled run as
+  completed.
+- Added progress callbacks to the engine and a minimal renderer with Run,
+  Cancel, status, progress and final numerical result display.
+- Added and configured the `simulationWorker.cjs` Vite build entry.
+
+**Actual verification:**
+
+- `npm test`: passed, 8 test files and 50 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+  Verified `.vite/build/main.cjs`, `.vite/build/preload.cjs` and
+  `.vite/build/simulationWorker.cjs` were emitted.
+- Built-worker smoke test: completed an RK4 run with 47 samples; cooperative
+  cancellation acknowledged without publishing a completed result.
+- Cancellation benchmark sample: 4.70 ms from setting the shared cancellation
+  flag to receiving the cancellation event. The approved 20 ms value is a
+  benchmark target, not a guaranteed wall-clock limit.
+
+**Acceptance criteria:**
+
+- Renderer/preload/main/worker path and typed restricted API: passed by strict
+  type checking, production bundle generation and built-worker smoke test.
+- Sender/payload validation, concurrent-run rejection, stale-message filtering,
+  completion, cancellation and failure cleanup: passed by focused tests.
+- UI does not run the numerical loop on the renderer/main thread: passed by
+  worker-thread implementation and built-worker execution.
+- Cancellation does not publish partial results as completed: passed by unit
+  and built-worker smoke tests.
+- 20 ms cancellation target: measured at 4.70 ms in one local benchmark sample;
+  no hardware-independent guarantee is claimed.
+
+**Architecture/dependency changes:** No dependency or approved architecture
+changes. Added the planned worker entry and fixed-default walking-skeleton UI.
+
+**Outstanding issues and risks:** An interactive Electron GUI launch and
+Windows 10/11 verification were not possible in this Linux environment; the
+existing TASK-001 host limitation (missing Linux `libatk-1.0.so.0`) applies.
+No implementation or automated-check blockers remain for human review.
+
+**Proposed next task:** TASK-007 — Implement run controls and complete input
+workflow. Not started; requires separate authorization.
 
 ## Open decisions for future tasks
 

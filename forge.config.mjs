@@ -18,6 +18,10 @@ export default {
           entry: 'src/preload/preload.ts',
           config: 'vite.preload.config.mjs',
         },
+        {
+          entry: 'src/infrastructure/workers/simulationWorker.ts',
+          config: 'vite.worker.config.mjs',
+        },
       ],
       renderer: [
         {

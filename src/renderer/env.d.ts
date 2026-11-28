@@ -1,7 +1,7 @@
-interface FallingObjectsApi {
-  getAppInfo(): import('../shared/appInfo').AppInfo;
-}
+import type { FallingObjectsApi } from '../shared/simulationApi';
 
-interface Window {
-  fallingObjects: FallingObjectsApi;
+declare global {
+  interface Window {
+    fallingObjects: FallingObjectsApi;
+  }
 }
