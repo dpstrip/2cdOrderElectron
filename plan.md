@@ -55,6 +55,7 @@ Prettier project structure; add only dependencies required by the approved
 baseline; configure strict TypeScript and Electron security defaults.
 
 **Acceptance criteria:**
+
 - The application opens in an approved Windows development environment.
 - `contextIsolation` is enabled, renderer sandboxing is enabled and renderer
   Node integration is disabled.
@@ -67,13 +68,14 @@ baseline; configure strict TypeScript and Electron security defaults.
 
 ## TASK-002 — Implement pure vector and state types
 
-**Status:** Proposed
+**Status:** Ready for review
 **Requirements:** FR-06, NFR-05, NFR-07
 **Dependencies:** TASK-001
 **Scope:** Add immutable 1D-compatible state, derivative and sample types plus
 small vector operations. Public boundaries use explicit types and TSDoc.
 
 **Acceptance criteria:**
+
 - Position, velocity and acceleration support finite numeric components.
 - State and sample values are not mutated by utility functions.
 - Invalid dimensions and non-finite components are rejected.
@@ -89,6 +91,7 @@ small vector operations. Public boundaries use explicit types and TSDoc.
 through the numerical-solver contract.
 
 **Acceptance criteria:**
+
 - Both solvers advance an identical state contract for positive finite time
   steps.
 - Both solvers reject non-finite inputs and non-advancing states.
@@ -109,6 +112,7 @@ heights, speeds, direction, gravity, ground position, duration, step and
 sampling interval.
 
 **Approved guardrails:**
+
 - Height: 0 through 10,000 m.
 - Initial speed: 0 through 1,000 m/s.
 - Gravity magnitude: 0.01 through 100 m/s².
@@ -119,6 +123,7 @@ sampling interval.
 - No drag or bounce.
 
 **Acceptance criteria:**
+
 - Downward velocity is negative and upward velocity is positive.
 - Zero initial speed is released from rest regardless of direction.
 - Acceleration is constant and negative.
@@ -138,6 +143,7 @@ downward launch, upward launch and ground-position cases.
 and terminal samples, duration termination and ground crossing termination.
 
 **Approved behavior:**
+
 - Stop at ground crossing or maximum duration, whichever occurs first.
 - Shorten nominal steps where necessary to reach a target or final time.
 - Include initial and terminal samples without duplicate timestamps.
@@ -148,6 +154,7 @@ and terminal samples, duration termination and ground crossing termination.
 - Reject runs beyond 1,000,000 steps or 100,000 samples per solver.
 
 **Acceptance criteria:**
+
 - Ordered finite samples include initial and terminal states.
 - Crossing an above-ground state to ground or below ground terminates the
   run.
@@ -168,6 +175,7 @@ sampling, initial ground states, non-finite values and resource limits.
 one fixed free-fall request and returns a numerical result.
 
 **Acceptance criteria:**
+
 - The renderer does not access Node APIs or the worker directly.
 - The preload API exposes only typed operations and subscriptions.
 - Main validates IPC payloads and sender identity.
@@ -190,6 +198,7 @@ stale messages, resource cleanup and rejected concurrent runs.
 solver selection, Run, Cancel and Reset controls and status/progress display.
 
 **Approved defaults:**
+
 - Initial height: 100 m.
 - Initial speed: 0 m/s.
 - Initial direction: Down.
@@ -201,6 +210,7 @@ solver selection, Run, Cancel and Reset controls and status/progress display.
 - Numerical solver: RK4.
 
 **Acceptance criteria:**
+
 - Only free fall is selectable.
 - Both solver choices and single-solver choices run from the same input snapshot.
 - Invalid input is shown before execution.
@@ -220,6 +230,7 @@ reset, cancel and previous-result retention.
 acceleration values, using separate solver columns when both solvers run.
 
 **Acceptance criteria:**
+
 - Table units and column labels are explicit.
 - Full-precision values are retained for export.
 - Display precision is configurable by the user.
@@ -238,6 +249,7 @@ empty results and large-result rendering.
 acceleration versus time.
 
 **Acceptance criteria:**
+
 - Three charts use the same underlying result data as the table.
 - Euler and RK4 are distinguishable and use color-blind-safe labels.
 - Axes identify SI units.
@@ -256,6 +268,7 @@ Electron smoke tests for chart rendering and interaction.
 **Scope:** Add trusted-backend save-dialog export of completed numerical results.
 
 **CSV contract:**
+
 - UTF-8, dot decimal, header row and CRLF line endings.
 - Raw full-precision numerical values.
 - One row per sample per solver.
@@ -265,6 +278,7 @@ Electron smoke tests for chart rendering and interaction.
   maximum duration and sampling interval.
 
 **Acceptance criteria:**
+
 - Exported values match completed in-memory results.
 - Both selected solver series are present.
 - Canceling the save dialog writes no file.
@@ -283,6 +297,7 @@ dialog cancellation, overwrite confirmation and filesystem failures.
 verification using approved versions and scripts.
 
 **Acceptance criteria:**
+
 - Electron installs and launches on Windows 10/11 64-bit.
 - One solver runs and displays table and charts.
 - Both solvers run and display comparable values.
@@ -357,6 +372,53 @@ toolchain. Exact package versions are recorded in `package.json` and
 criterion is verified or a human exception is approved.
 
 **Proposed next task:** TASK-002 — Implement pure vector and state types.
+
+### 2026-11-28 — TASK-002
+
+**Status:** Ready for review
+
+**Files changed:**
+
+- `src/domain/simulation/types.ts`
+- `src/domain/simulation/vector.ts`
+- `src/domain/simulation/state.ts`
+- `src/domain/simulation/types.test.ts`
+- `src/domain/simulation/vector.test.ts`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added 1D/2D/3D dimension and immutable vector, state, derivative and sample
+  contracts.
+- Added finite-component and declared-dimension validation.
+- Added frozen vector, state, derivative and sample factories.
+- Added non-mutating vector addition and scalar scaling helpers.
+
+**Actual verification:**
+
+- TDD red check: the focused vector test failed before `vector.ts` existed.
+- `npm test`: passed, 3 test files and 10 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- `npm start` was not rerun; Windows launch verification remains the existing
+  TASK-001 environment limitation.
+
+**Architecture/dependency changes:** None.
+
+**Outstanding issues and risks:** None for the TASK-002 implementation. The
+application remains without Windows-launch verification recorded for TASK-001.
+
+**Acceptance criteria:**
+
+- Position, velocity and acceleration support finite numeric components:
+  passed through the shared vector and sample contracts.
+- State and sample values are not mutated: passed through frozen runtime
+  records and non-mutating vector operations.
+- Invalid dimensions and non-finite components: passed by focused unit tests.
+
+**Proposed next task:** TASK-003 — Implement and verify Euler and RK4 solvers.
 
 ## Open decisions for future tasks
 
