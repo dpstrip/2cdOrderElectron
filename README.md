@@ -334,7 +334,8 @@ Use the actual scripts defined in `package.json`. The first setup task may not h
 - Installation: `npm ci`.
 - Launch: `npm start`.
 - Unit tests: `npm test`.
-- End-to-end tests: `npm run test:e2e` after the Playwright project is configured.
+- End-to-end tests: `npm run test:e2e`; the command builds the Electron
+  application and runs Playwright Electron workflows under Xvfb on Linux.
 - Type checking: `npm run typecheck`.
 - Linting: `npm run lint`.
 - Formatting: `npm run format:check`; apply formatting with `npm run format`.

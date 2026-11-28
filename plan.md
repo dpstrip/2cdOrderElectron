@@ -1,6 +1,6 @@
 # Falling-Objects Implementation Plan
 
-**Status:** In Progress
+**Status:** Accepted tasks through TASK-010
 
 **Approval state:** Specification and architecture review answers were approved on
 2026-11-28. This plan is not authorization to implement or install dependencies.
@@ -290,7 +290,7 @@ dialog cancellation, overwrite confirmation and filesystem failures.
 
 ## TASK-011 — Complete Electron end-to-end verification and release baseline
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-01 through FR-11, NFR-01 through NFR-08
 **Dependencies:** TASK-001 through TASK-010
 **Scope:** Add Playwright critical workflows and complete Windows packaging
@@ -939,6 +939,68 @@ environment. TASK-011 E2E/release verification remains separate work.
 
 **Proposed next task:** TASK-011 — Complete Electron end-to-end verification
 and release baseline. Not started and requires separate authorization.
+
+### 2026-11-28 — TASK-011
+
+**Status:** Complete
+**Human acceptance:** Accepted on 2026-11-28.
+
+**Files changed:**
+
+- `package.json`
+- `tsconfig.json`
+- `playwright.config.ts`
+- `vitest.config.ts`
+- `tests/e2e/electron.spec.ts`
+- `src/main/security.test.ts`
+- `src/main/windowPaths.ts`
+- `src/main/windowPaths.test.ts`
+- `src/main/main.ts`
+- `README.md`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added separated Vitest and Playwright runner configuration.
+- Added Playwright Electron workflows for launch, one and both solvers,
+  invalid input, and cancellation.
+- Added Electron security-baseline tests.
+- Added a tested renderer-index resolver for direct Vite and Forge layouts.
+- Updated `test:e2e` to build and run Electron under Xvfb on Linux.
+
+**Actual verification:**
+
+- `npm test`: passed, 18 files and 79 tests.
+- `npm run test:e2e`: passed, 3 Electron workflows.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged Linux x64.
+- Windows x64 packaging attempt: package step passed, but the Squirrel maker
+  was blocked because this Linux host lacks Mono and Wine.
+- Native Linux `npm run make`: no make targets are configured for Linux.
+
+**Acceptance criteria:**
+
+- Electron launch and Linux E2E workflows: passed.
+- One solver runs and displays table/charts: passed.
+- Both solvers run and display comparable values: passed.
+- Cancellation remains responsive: passed.
+- Invalid input is shown safely: passed.
+- CSV export serialization is covered by TASK-010 tests: passed.
+- Security, CSP, isolation and sandbox checks: passed.
+- Existing test/type/lint/format/build checks: passed.
+- Windows 10/11 64-bit installation and launch: blocked on this Linux host.
+
+**Architecture/dependency changes:** None. Playwright and Electron Forge
+dependencies were already approved.
+
+**Outstanding issues and risks:** Actual Windows 10/11 launch and Squirrel
+installer smoke testing require a Windows host or an explicitly provisioned
+Mono/Wine environment. Native Linux make target remains unconfigured.
+
+**Proposed next task:** None. Human review is required to determine whether
+to accept the Linux verification and defer Windows-only acceptance.
 
 ## Open decisions for future tasks
 

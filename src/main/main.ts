@@ -17,6 +17,7 @@ import {
   validateSimulationRequestPayload,
 } from './ipcValidation';
 import { exportSimulationCsv } from '../infrastructure/export/csvExport';
+import { resolveRendererIndexPath } from './windowPaths';
 
 let mainWindow: BrowserWindow | undefined;
 let simulationWorkerManager: SimulationWorkerManager | undefined;
@@ -199,7 +200,7 @@ const createWindow = (): void => {
     void window.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
   } else {
     void window.loadFile(
-      path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
+      resolveRendererIndexPath(__dirname, MAIN_WINDOW_VITE_NAME),
     );
   }
 };
