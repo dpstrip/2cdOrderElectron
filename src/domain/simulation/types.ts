@@ -37,3 +37,12 @@ export interface NumericalSolver {
     derivative: DerivativeFunction,
   ): State;
 }
+
+/** Contract implemented by registered physical scenario models. */
+export interface PhysicsModel {
+  readonly id: string;
+  readonly dimension: Dimension;
+  initialState(): State;
+  acceleration(time: number, state: State): Vector;
+  eventValue(time: number, state: State): number | undefined;
+}

@@ -84,7 +84,7 @@ small vector operations. Public boundaries use explicit types and TSDoc.
 
 ## TASK-003 — Implement and verify Euler and RK4 solvers
 
-**Status:** Ready for review
+**Status:** Complete
 **Requirements:** FR-02, FR-03, NFR-03, NFR-05
 **Dependencies:** TASK-002
 **Scope:** Implement explicit Euler and classical RK4 as registered strategies
@@ -104,7 +104,7 @@ through the numerical-solver contract.
 
 ## TASK-004 — Implement free-fall model and input validation
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-03, FR-04, FR-11
 **Dependencies:** TASK-002
 **Scope:** Implement the 1D free-fall model and trusted-boundary validation for
@@ -422,7 +422,7 @@ application remains without Windows-launch verification recorded for TASK-001.
 
 ### 2026-11-28 — TASK-003
 
-**Status:** Ready for review
+**Status:** Complete
 
 **Files changed:**
 
@@ -465,6 +465,54 @@ risks or blockers remain.
 
 **Proposed next task:** TASK-004 — Implement free-fall model and input
 validation.
+
+### 2026-11-28 — TASK-004
+
+**Status:** Complete
+
+**Files changed:**
+
+- `src/domain/simulation/types.ts`
+- `src/domain/simulation/freeFall.ts`
+- `src/domain/simulation/freeFall.test.ts`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added the `PhysicsModel` interface.
+- Added immutable free-fall and algorithm configuration types.
+- Added stable validation errors and approved range checks.
+- Added the 1D constant-acceleration free-fall model.
+- Added upward/downward velocity, rest, ground-event and negative-acceleration
+  behavior.
+- Added approved default algorithm and free-fall configurations.
+
+**Actual verification:**
+
+- TDD red check: the focused free-fall test failed before `freeFall.ts`
+  existed.
+- `npm test`: passed, 5 test files and 28 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+
+**Architecture/dependency changes:** None.
+
+**Outstanding issues and risks:** Windows launch verification remains
+unavailable in the Linux development environment. No TASK-004 implementation
+risks or blockers remain.
+
+**Acceptance criteria:**
+
+- Downward and upward initial velocities: passed.
+- Zero speed remains rest for both directions: passed.
+- Acceleration is constant and negative: passed.
+- Upward launch from ground is not initially terminated: passed.
+- Invalid and non-finite values use stable validation errors: passed.
+
+**Proposed next task:** TASK-005 — Implement simulation engine, sampling and
+termination.
 
 ## Open decisions for future tasks
 
