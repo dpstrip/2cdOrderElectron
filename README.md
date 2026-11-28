@@ -8,14 +8,14 @@ Use this guide when starting a new Electron and TypeScript application. The huma
 
 ## 1. Required project documents
 
-| File | Purpose | Author / maintainer | Approval |
-|---|---|---|---|
-| `AGENTS.md` | HOW: reusable engineering rules and governance | Human, with AI assistance | Human; changes require explicit approval |
-| `spec.md` | WHAT: application requirements and acceptance criteria | Human and AI collaboratively | Human |
-| `docs/architecture.md` | HOW: application-specific technical design | AI with human guidance | Human |
-| `plan.md` | WHAT NEXT: implementation tasks and development diary | AI | Human approves tasks and accepts results |
-| `README.md` | Project onboarding, setup, operation and workflow | Human and AI | Human reviews changes |
-| `docs/adr/` | Significant architectural decision records | AI after decisions are approved | Human |
+| File                   | Purpose                                                | Author / maintainer             | Approval                                 |
+| ---------------------- | ------------------------------------------------------ | ------------------------------- | ---------------------------------------- |
+| `AGENTS.md`            | HOW: reusable engineering rules and governance         | Human, with AI assistance       | Human; changes require explicit approval |
+| `spec.md`              | WHAT: application requirements and acceptance criteria | Human and AI collaboratively    | Human                                    |
+| `docs/architecture.md` | HOW: application-specific technical design             | AI with human guidance          | Human                                    |
+| `plan.md`              | WHAT NEXT: implementation tasks and development diary  | AI                              | Human approves tasks and accepts results |
+| `README.md`            | Project onboarding, setup, operation and workflow      | Human and AI                    | Human reviews changes                    |
+| `docs/adr/`            | Significant architectural decision records             | AI after decisions are approved | Human                                    |
 
 ### AGENTS.md — development standards
 
@@ -56,16 +56,18 @@ Example task:
 
 ```markdown
 ## TASK-001 — Establish walking skeleton
+
 Status: Proposed
 Requirements: FR-01, NFR-01 (illustrative IDs; use actual requirements)
 Dependencies: None
 Scope: Establish approved project tooling and demonstrate a minimal
 renderer-to-preload-to-main-to-application request and response.
 Acceptance criteria:
+
 - Application starts and displays the response through approved IPC.
 - Applicable tests and build checks pass.
-Testing: Unit, IPC integration and Electron end-to-end smoke test.
-Approval: Pending human authorization.
+  Testing: Unit, IPC integration and Electron end-to-end smoke test.
+  Approval: Pending human authorization.
 ```
 
 Task lifecycle: Proposed → Approved → In Progress → Ready for review → Accepted. Use Blocked when work or verification cannot proceed. Only the human authorizes implementation and acceptance. Approval of the overall plan is not automatic approval of every task.
@@ -103,8 +105,7 @@ test-results/
 *.log
 ```
 
-   Never commit secrets, private application data or generated packages. Commit `package-lock.json` once generated. Review `.gitignore` for application-specific data and build directories.
-7. Review and commit the initial documentation when ready. The following are commands for **you**, not authorization for the agent to commit:
+Never commit secrets, private application data or generated packages. Commit `package-lock.json` once generated. Review `.gitignore` for application-specific data and build directories. 7. Review and commit the initial documentation when ready. The following are commands for **you**, not authorization for the agent to commit:
 
 ```powershell
 git status
@@ -113,14 +114,14 @@ git diff --cached
 git commit -m "Initialize project development standards"
 ```
 
-   Add specification and architecture documents in reviewed commits when available. Configure Git identity if prompted. If using an empty remote, replace the placeholder URL with its actual URL:
+Add specification and architecture documents in reviewed commits when available. Configure Git identity if prompted. If using an empty remote, replace the placeholder URL with its actual URL:
 
 ```powershell
 git remote add origin <repository-url>
 git push -u origin main
 ```
 
-   If you cloned an existing remote, do not add origin again. Review staged changes and confirm the destination before pushing. Never put credentials in the URL.
+If you cloned an existing remote, do not add origin again. Review staged changes and confirm the destination before pushing. Never put credentials in the URL.
 
 ## 3. Directory structure
 
@@ -290,17 +291,17 @@ The master AGENTS.md specifies Electron, Node.js, strict TypeScript, React, npm,
 
 Suggested npm script names (proposals until implemented):
 
-| Command | Purpose |
-|---|---|
-| `npm ci` | Install from the approved lockfile in an established project |
-| `npm start` | Launch the desktop application |
-| `npm test` | Run unit and integration tests |
-| `npm run test:e2e` | Run Electron end-to-end tests |
-| `npm run typecheck` | TypeScript checking |
-| `npm run lint` | Static analysis |
-| `npm run format:check` | Formatting verification |
-| `npm run build` | Build verification |
-| `npm run make` | Produce distributable packages with Electron Forge |
+| Command                | Purpose                                                      |
+| ---------------------- | ------------------------------------------------------------ |
+| `npm ci`               | Install from the approved lockfile in an established project |
+| `npm start`            | Launch the desktop application                               |
+| `npm test`             | Run unit and integration tests                               |
+| `npm run test:e2e`     | Run Electron end-to-end tests                                |
+| `npm run typecheck`    | TypeScript checking                                          |
+| `npm run lint`         | Static analysis                                              |
+| `npm run format:check` | Formatting verification                                      |
+| `npm run build`        | Build verification                                           |
+| `npm run make`         | Produce distributable packages with Electron Forge           |
 
 Use the actual scripts defined in `package.json`. The first setup task may not have existing tests; establish them as part of that task and report the baseline accurately. Never install or upgrade dependencies simply because a command fails. Report pre-existing failures and stop for guidance if required checks cannot pass.
 
@@ -340,8 +341,8 @@ Use the actual scripts defined in `package.json`. The first setup task may not h
 - Build/package: `npm run build`.
 - Distribution: `npm run make` produces approved Electron Forge packages.
 - Local data locations and troubleshooting: Completed simulations are held in
-  memory only. CSV export and release instructions are implemented in later
-  approved tasks.
+  memory only. CSV export writes UTF-8 results to a user-selected local file
+  and prompts before overwriting an existing file.
 
 ## 8. Starting the next project
 

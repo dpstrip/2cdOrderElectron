@@ -134,3 +134,8 @@ export function parseCancelPayload(payload: unknown): string | undefined {
 
   return record.runId;
 }
+
+/** Extracts a UUID run identifier from an exact-shape CSV export request. */
+export function parseExportPayload(payload: unknown): string | undefined {
+  return parseCancelPayload(payload);
+}

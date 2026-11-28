@@ -4,6 +4,7 @@ import { DEFAULT_FREE_FALL_CONFIGURATION } from '../domain/simulation/freeFall';
 import {
   isTrustedRenderer,
   parseCancelPayload,
+  parseExportPayload,
   validateSimulationRequestPayload,
 } from './ipcValidation';
 
@@ -62,5 +63,11 @@ describe('IPC boundary validation', () => {
     expect(parseCancelPayload({ runId, extra: true })).toBeUndefined();
     expect(parseCancelPayload({ runId: 'not-a-uuid' })).toBeUndefined();
     expect(parseCancelPayload(null)).toBeUndefined();
+  });
+
+  it('accepts only an exact-shape UUID export request', () => {
+    const runId = 'c0a80123-0000-4000-8000-000000000001';
+    expect(parseExportPayload({ runId })).toBe(runId);
+    expect(parseExportPayload({ runId, extra: true })).toBeUndefined();
   });
 });

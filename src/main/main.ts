@@ -1,8 +1,11 @@
-import { app, BrowserWindow, ipcMain, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { SIMULATION_IPC_CHANNELS } from '../shared/simulationApi';
 import type {
   CancelSimulationResponse,
+  ExportCsvResponse,
   SimulationEvent,
   StartSimulationResponse,
 } from '../shared/simulationApi';
@@ -10,8 +13,10 @@ import { SimulationWorkerManager } from '../infrastructure/workers/workerManager
 import {
   isTrustedRenderer,
   parseCancelPayload,
+  parseExportPayload,
   validateSimulationRequestPayload,
 } from './ipcValidation';
+import { exportSimulationCsv } from '../infrastructure/export/csvExport';
 
 let mainWindow: BrowserWindow | undefined;
 let simulationWorkerManager: SimulationWorkerManager | undefined;
@@ -89,6 +94,83 @@ const registerSimulationHandlers = (): void => {
       }
 
       return workerManager.cancel(runId);
+    },
+  );
+
+  ipcMain.handle(
+    SIMULATION_IPC_CHANNELS.exportCsv,
+    async (event, payload): Promise<ExportCsvResponse> => {
+      if (
+        !mainWindow ||
+        !isTrustedRenderer(
+          event.sender,
+          event.senderFrame,
+          mainWindow.webContents,
+          mainWindow.webContents.mainFrame,
+        )
+      ) {
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED_SENDER',
+          message: 'CSV export is accepted only from the application window',
+        };
+      }
+      const exportWindow = mainWindow;
+
+      const runId = parseExportPayload(payload);
+      if (!runId) {
+        return {
+          ok: false,
+          code: 'INVALID_REQUEST',
+          message: 'A valid completed simulation identifier is required',
+        };
+      }
+
+      const completedRun = workerManager.completedRun(runId);
+      if (!completedRun) {
+        return {
+          ok: false,
+          code: 'COMPLETED_RUN_NOT_FOUND',
+          message: 'The completed simulation is no longer available',
+        };
+      }
+
+      return exportSimulationCsv(
+        completedRun.runId,
+        completedRun.request,
+        completedRun.results,
+        {
+          showSaveDialog: async () => {
+            const result = await dialog.showSaveDialog(exportWindow, {
+              title: 'Export simulation results',
+              defaultPath: `falling-objects-${runId}.csv`,
+              filters: [{ name: 'CSV files', extensions: ['csv'] }],
+            });
+            if (result.canceled || !result.filePath) {
+              return { canceled: true as const };
+            }
+            return {
+              canceled: false as const,
+              filePath: result.filePath,
+            };
+          },
+          pathExists: existsSync,
+          confirmOverwrite: async () => {
+            const overwrite = await dialog.showMessageBox(exportWindow, {
+              type: 'warning',
+              buttons: ['Cancel', 'Overwrite'],
+              defaultId: 0,
+              cancelId: 0,
+              title: 'Overwrite existing file',
+              message: 'The selected CSV file already exists.',
+              detail:
+                'Choose Overwrite only if you want to replace the existing file.',
+            });
+            return overwrite.response === 1;
+          },
+          writeFile: async (filePath, csv) => writeFile(filePath, csv, 'utf8'),
+        },
+      );
     },
   );
 };

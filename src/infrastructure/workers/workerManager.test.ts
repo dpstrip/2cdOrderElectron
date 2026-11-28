@@ -64,6 +64,31 @@ function createRequest(): Omit<
 }
 
 describe('SimulationWorkerManager', () => {
+  it('retains the completed run request and results for CSV export', () => {
+    const worker = new FakeWorker();
+    const manager = new SimulationWorkerManager(vi.fn(), () => worker);
+    const request = createRequest();
+    const start = manager.start(request);
+
+    expect(start.ok).toBe(true);
+    if (!start.ok) {
+      throw new Error('Expected the worker to start');
+    }
+
+    const results: readonly SolverResult[] = [];
+    worker.emitMessage({
+      type: 'completed',
+      runId: start.runId,
+      results,
+    });
+
+    expect(manager.completedRun(start.runId)).toEqual({
+      runId: start.runId,
+      request,
+      results,
+    });
+  });
+
   it('rejects concurrent runs and ignores messages after completion', () => {
     const worker = new FakeWorker();
     const events: SimulationEvent[] = [];

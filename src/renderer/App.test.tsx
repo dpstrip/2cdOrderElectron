@@ -34,5 +34,6 @@ describe('simulation input screen', () => {
     expect(markup).toContain('Run simulation');
     expect(markup).toContain('Reset');
     expect(markup).toContain('Cancel');
+    expect(markup).toContain('Export CSV');
   });
 });

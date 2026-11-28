@@ -18,6 +18,8 @@ const fallingObjectsApi: FallingObjectsApi = Object.freeze({
     ipcRenderer.invoke(SIMULATION_IPC_CHANNELS.start, request),
   cancelSimulation: (runId: string) =>
     ipcRenderer.invoke(SIMULATION_IPC_CHANNELS.cancel, { runId }),
+  exportCsv: (runId: string) =>
+    ipcRenderer.invoke(SIMULATION_IPC_CHANNELS.exportCsv, { runId }),
   onSimulationEvent: (listener: (event: SimulationEvent) => void) => {
     const handler = (
       _ipcEvent: Electron.IpcRendererEvent,

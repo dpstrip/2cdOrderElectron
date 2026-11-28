@@ -18,6 +18,7 @@ describe('simulation run state', () => {
     ];
     const completed = simulationRunReducer(INITIAL_SIMULATION_RUN_STATE, {
       type: 'completed',
+      runId: 'c0a80123-0000-4000-8000-000000000001',
       results,
     });
 
@@ -44,6 +45,7 @@ describe('simulation run state', () => {
   it('reset clears completed results and restores the initial run state', () => {
     const populated = simulationRunReducer(INITIAL_SIMULATION_RUN_STATE, {
       type: 'completed',
+      runId: 'c0a80123-0000-4000-8000-000000000001',
       results: [
         {
           solverId: 'euler',

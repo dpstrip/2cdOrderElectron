@@ -1,6 +1,6 @@
 # Falling-Objects Implementation Plan
 
-**Status:** Proposed
+**Status:** In Progress
 
 **Approval state:** Specification and architecture review answers were approved on
 2026-11-28. This plan is not authorization to implement or install dependencies.
@@ -262,7 +262,7 @@ Electron smoke tests for chart rendering and interaction.
 
 ## TASK-010 — Implement CSV export
 
-**Status:** Proposed
+**Status:** Complete
 **Requirements:** FR-10
 **Dependencies:** TASK-005, TASK-007
 **Scope:** Add trusted-backend save-dialog export of completed numerical results.
@@ -872,6 +872,73 @@ TASK-010 CSV export remains separate work.
 
 **Proposed next task:** TASK-010 — Implement CSV export. Not started and
 requires separate authorization.
+
+### 2026-11-28 — TASK-010
+
+**Status:** Complete
+**Human acceptance:** Accepted on 2026-11-28.
+
+**Files changed:**
+
+- `src/shared/simulationApi.ts`
+- `src/preload/preload.ts`
+- `src/main/main.ts`
+- `src/main/ipcValidation.ts`
+- `src/main/ipcValidation.test.ts`
+- `src/infrastructure/workers/workerManager.ts`
+- `src/infrastructure/workers/workerManager.test.ts`
+- `src/infrastructure/export/csvExport.ts`
+- `src/infrastructure/export/csvExport.test.ts`
+- `src/renderer/App.tsx`
+- `src/renderer/App.test.tsx`
+- `src/renderer/simulationRunState.ts`
+- `src/renderer/simulationRunState.test.ts`
+- `README.md`
+- `plan.md`
+
+**Implementation summary:**
+
+- Added a narrow typed `exportCsv` preload/IPC operation and exact UUID payload
+  validation.
+- Retained completed run requests and solver results in the worker manager
+  for trusted-backend CSV export.
+- Added UTF-8, dot-decimal, CRLF CSV serialization with 17 explicit columns,
+  full-precision numerical values, run metadata and every solver sample.
+- Added a save dialog, existing-file overwrite confirmation and structured
+  filesystem-failure reporting.
+- Added an Export CSV renderer control and export status feedback.
+
+**Actual verification:**
+
+- TDD red check: CSV serialization failed before implementation because the
+  export module did not exist.
+- Focused export, IPC, worker and run-state tests: passed, 4 files and 16
+  tests.
+- `npm test`: passed, 16 files and 75 tests.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run format:check`: reported two new implementation files; formatted
+  them and the final recheck passed.
+- `npm run build`: passed; Electron Forge packaged the Linux x64 application.
+- `git diff --check`: passed.
+
+**Acceptance criteria:**
+
+- Exported values match completed in-memory results: passed by serialization
+  tests.
+- Both selected solver series are present: passed by two-solver fixture tests.
+- Canceling the save dialog writes no file: passed by injected workflow test.
+- Existing files require overwrite confirmation: passed by injected workflow test.
+- File failures return understandable errors: passed by injected workflow test.
+
+**Architecture/dependency changes:** None.
+
+**Outstanding issues and risks:** Interactive Electron save dialog, overwrite,
+and Windows 10/11 filesystem behavior remain unavailable in this Linux
+environment. TASK-011 E2E/release verification remains separate work.
+
+**Proposed next task:** TASK-011 — Complete Electron end-to-end verification
+and release baseline. Not started and requires separate authorization.
 
 ## Open decisions for future tasks
 

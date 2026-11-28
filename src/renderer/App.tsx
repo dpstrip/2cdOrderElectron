@@ -29,6 +29,7 @@ export function App(): ReactElement {
     INITIAL_SIMULATION_RUN_STATE,
   );
   const terminalRunId = useRef<string | undefined>(undefined);
+  const [exportStatus, setExportStatus] = useState('');
 
   useEffect(
     () =>
@@ -39,7 +40,11 @@ export function App(): ReactElement {
             break;
           case 'completed':
             terminalRunId.current = event.runId;
-            dispatch({ type: 'completed', results: event.results });
+            dispatch({
+              type: 'completed',
+              runId: event.runId,
+              results: event.results,
+            });
             break;
           case 'cancelled':
             terminalRunId.current = event.runId;
@@ -177,9 +182,30 @@ export function App(): ReactElement {
     }
   }
 
+  async function exportSimulation(): Promise<void> {
+    const runId = runState.runId;
+    if (!runId) {
+      return;
+    }
+
+    try {
+      const response = await window.fallingObjects.exportCsv(runId);
+      if (!response.ok) {
+        setExportStatus(`Could not export CSV: ${response.message}`);
+      } else if (response.cancelled) {
+        setExportStatus('CSV export cancelled');
+      } else {
+        setExportStatus(`CSV exported to ${response.filePath}`);
+      }
+    } catch {
+      setExportStatus('The CSV export request could not be completed');
+    }
+  }
+
   function resetForm(): void {
     setFormValues(DEFAULT_SIMULATION_FORM_VALUES);
     setFieldErrors({});
+    setExportStatus('');
     dispatch({ type: 'reset' });
   }
 
@@ -336,13 +362,26 @@ export function App(): ReactElement {
           </button>
           <button
             type="button"
-            disabled={!runState.runId || runState.isCancelling}
+            disabled={!runState.isRunning || runState.isCancelling}
             onClick={() => void cancelSimulation()}
           >
             Cancel
           </button>
+          <button
+            type="button"
+            disabled={runState.results.length === 0 || runState.isRunning}
+            onClick={() => void exportSimulation()}
+          >
+            Export CSV
+          </button>
         </div>
       </form>
+
+      {exportStatus && (
+        <p role="status" aria-live="polite">
+          {exportStatus}
+        </p>
+      )}
 
       <SimulationResultsTable results={results} />
       <SimulationCharts results={results} />

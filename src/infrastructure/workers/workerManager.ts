@@ -7,6 +7,13 @@ import type {
   StartSimulationResponse,
 } from '../../shared/simulationApi';
 import type { SimulationWorkerData } from './workerProtocol';
+import type { SolverResult } from '../../domain/simulation/engine';
+
+export interface CompletedSimulationRun {
+  readonly runId: string;
+  readonly request: Omit<SimulationWorkerData, 'runId' | 'cancellationBuffer'>;
+  readonly results: readonly SolverResult[];
+}
 
 interface WorkerLike {
   on(event: 'message', listener: (message: unknown) => void): this;
@@ -19,6 +26,7 @@ type EventPublisher = (event: SimulationEvent) => void;
 
 interface ActiveRun {
   readonly runId: string;
+  readonly request: Omit<SimulationWorkerData, 'runId' | 'cancellationBuffer'>;
   readonly worker: WorkerLike;
   readonly cancellationFlag: Int32Array;
   cancelled: boolean;
@@ -63,6 +71,7 @@ export class SimulationWorkerManager {
   private activeRun: ActiveRun | undefined;
   private lastCompletedResults:
     Extract<SimulationEvent, { type: 'completed' }>['results'] | undefined;
+  private lastCompletedRun: CompletedSimulationRun | undefined;
 
   constructor(
     private readonly publishEvent: EventPublisher,
@@ -76,6 +85,13 @@ export class SimulationWorkerManager {
   get completedResults():
     Extract<SimulationEvent, { type: 'completed' }>['results'] | undefined {
     return this.lastCompletedResults;
+  }
+
+  /** Returns a retained completed run when its run identifier matches. */
+  completedRun(runId: string): CompletedSimulationRun | undefined {
+    return this.lastCompletedRun?.runId === runId
+      ? this.lastCompletedRun
+      : undefined;
   }
 
   /**
@@ -117,6 +133,7 @@ export class SimulationWorkerManager {
 
     const activeRun: ActiveRun = {
       runId,
+      request,
       worker,
       cancellationFlag,
       cancelled: false,
@@ -219,6 +236,11 @@ export class SimulationWorkerManager {
 
     if (message.type === 'completed') {
       this.lastCompletedResults = message.results;
+      this.lastCompletedRun = {
+        runId: activeRun.runId,
+        request: activeRun.request,
+        results: message.results,
+      };
     }
 
     this.publishEvent(message);

@@ -23,6 +23,7 @@ export type SimulationRunAction =
   | { readonly type: 'cancel-not-active' }
   | {
       readonly type: 'completed';
+      readonly runId: string;
       readonly results: readonly SolverResult[];
     }
   | { readonly type: 'cancelled' }
@@ -98,7 +99,7 @@ export function simulationRunReducer(
         ...state,
         isRunning: false,
         isCancelling: false,
-        runId: undefined,
+        runId: action.runId,
         progress: 1,
         results: action.results,
         status: 'Simulation complete',
